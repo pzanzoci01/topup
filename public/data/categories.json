@@ -3,7 +3,7 @@
     "id": "free-fire-diamonds",
     "name": "Free Fire Diamonds",
     "formPreset": "free-fire",
-    "featured": true
+    "featured": false
   },
   {
     "id": "passes-memberships",
