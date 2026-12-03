@@ -6,14 +6,14 @@
     "featured": false
   },
   {
-    "id": "mobile-legends",
-    "name": "Mobile Legends Diamonds",
-    "formPreset": "mlbb"
-  },
-  {
     "id": "passes-memberships",
     "name": "Passes & Memberships",
     "formPreset": "free-fire"
+  },
+  {
+    "id": "mobile-legends",
+    "name": "Mobile Legends Diamonds",
+    "formPreset": "mlbb"
   },
   {
     "id": "pubg-uc",
