@@ -142,6 +142,7 @@ export interface Order {
   id: string;
   packageId: string;
   packageName: string;
+  quantity?: number;
   category: PackageCategory;
   playerUid: string;
   playerIgn?: string;

@@ -226,6 +226,7 @@ function pushNotification(
 export interface CreateOrderInput {
   orderId?: string;
   pkg: TopUpPackage;
+  quantity?: number;
   playerUid: string;
   playerIgn?: string;
   identifierLabel?: string;
@@ -249,12 +250,17 @@ export function createOrder(input: CreateOrderInput): {
   }
 
   const now = new Date().toISOString();
+  const qty = Math.max(1, Math.min(99, Math.floor(input.quantity ?? 1)));
+  const totalAmountNpr = input.pkg.priceNpr * qty;
+  const displayPackageName =
+    qty > 1 ? `${input.pkg.name} × ${qty}` : input.pkg.name;
   const receiptNote = "Order received and awaiting manual verification.";
 
   const order: Order = {
     id,
     packageId: input.pkg.id,
-    packageName: input.pkg.name,
+    packageName: displayPackageName,
+    quantity: qty,
     category: input.pkg.category,
     playerUid: input.playerUid.trim(),
     playerIgn: input.playerIgn?.trim() || undefined,
@@ -262,7 +268,7 @@ export function createOrder(input: CreateOrderInput): {
     customerName: input.customerName.trim(),
     whatsapp: input.whatsapp.trim(),
     paymentMethod: "fonepay_qr",
-    amountNpr: input.pkg.priceNpr,
+    amountNpr: totalAmountNpr,
     transactionRef: input.transactionRef.trim(),
     screenshotFileName: input.screenshotFileName,
     gmailDeliveryStatus: input.gmailDeliveryStatus,

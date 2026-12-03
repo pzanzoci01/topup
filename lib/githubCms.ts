@@ -241,6 +241,7 @@ export interface SendOrderToGmailInput {
   optionalEmails?: string;
   orderId: string;
   packageName: string;
+  quantity?: number;
   amountNpr: number;
   playerUid: string;
   playerIgn?: string;
@@ -305,6 +306,7 @@ export async function sendOrderScreenshotToGmail(
 
   formData.append("Order ID", input.orderId);
   formData.append("Product", input.packageName);
+  formData.append("Quantity", String(Math.max(1, input.quantity ?? 1)));
   formData.append(
     "Amount (NPR)",
     `NPR ${input.amountNpr.toLocaleString("en-NP")}`
