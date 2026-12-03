@@ -26,7 +26,7 @@
     "font": "geist",
     "radius": "sharp",
     "density": "comfortable",
-    "homepageLayout": "minimal",
+    "homepageLayout": "classic",
     "mobileAppMode": true
   }
 }
