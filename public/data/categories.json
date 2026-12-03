@@ -28,5 +28,10 @@
     "id": "other-games",
     "name": "Other Games",
     "formPreset": "generic"
+  },
+  {
+    "id": "valorant",
+    "name": "Valorant",
+    "formPreset": "auto"
   }
 ]
