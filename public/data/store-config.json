@@ -1,5 +1,6 @@
 {
   "brandName": "KM TOPUP",
+  "logoUrl": "/images/brand-logo.webp",
   "fonepayQrUrl": "/images/fonepay-qr.webp",
   "fonepayMerchantName": "KM TOPUP",
   "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Player ID in remarks.",
@@ -19,6 +20,5 @@
     "density": "comfortable",
     "homepageLayout": "classic",
     "mobileAppMode": true
-  },
-  "logoUrl": ""
+  }
 }
