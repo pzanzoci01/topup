@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const metadata: Metadata = {
-  title: "Control — KM TopUp Nepal",
+  title: "Control — KM TOPUP",
   description: "Session-protected order verification console.",
   robots: { index: false, follow: false },
 };

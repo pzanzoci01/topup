@@ -12,6 +12,8 @@ export const DEFAULT_THEME: ThemeSettings = {
   font: "geist",
   radius: "balanced",
   density: "comfortable",
+  homepageLayout: "classic",
+  mobileAppMode: true,
 };
 
 export const DEFAULT_CATEGORIES: ProductCategory[] = [
@@ -87,14 +89,14 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
 ];
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  brandName: "KM TopUp Nepal",
+  brandName: "KM TOPUP",
   fonepayQrUrl: "/images/fonepay-qr-placeholder.svg",
-  fonepayMerchantName: "KM TopUp Nepal",
+  fonepayMerchantName: "KM TOPUP",
   fonepayMerchantHint:
-    "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Free Fire UID in remarks.",
+    "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Player ID in remarks.",
   phoneNumber: "+977 9888888888",
   whatsappNumber: "+977 9888888888",
-  telegramHandle: "@kmtopupnepal",
+  telegramHandle: "@kmtopup",
   facebookUrl: "https://facebook.com",
   youtubeUrl: "https://youtube.com",
   supportHours: "7:00 AM – 11:00 PM NPT",

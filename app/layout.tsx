@@ -40,7 +40,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "KM TopUp Nepal — Game Top-Up & Digital Currency in NPR",
+  title: "KM TOPUP — Game Top-Up & Digital Currency in NPR",
   description:
     "Direct Free Fire diamonds, PUBG UC, Mobile Legends diamonds, and subscriptions in Nepal with manual Fonepay QR verification.",
 };

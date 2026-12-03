@@ -19,7 +19,7 @@ const KEYS = {
   orders: "km_topup_orders_v4",
   packages: "km_topup_packages_v4",
   categories: "km_topup_categories_v1",
-  settings: "km_topup_settings_v5",
+  settings: "km_topup_settings_v6",
   notifications: "km_topup_notifications_v3",
   pendingSync: "km_topup_pending_sync_v1",
   lastSyncedAt: "km_topup_last_synced_at_v1",

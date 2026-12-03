@@ -1,11 +1,11 @@
 {
-  "brandName": "KM TopUp Nepal",
+  "brandName": "KM TOPUP",
   "fonepayQrUrl": "/images/fonepay-qr-placeholder.svg",
-  "fonepayMerchantName": "KM TopUp Nepal",
-  "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Free Fire UID in remarks.",
+  "fonepayMerchantName": "KM TOPUP",
+  "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Player ID in remarks.",
   "phoneNumber": "+977 9888888888",
   "whatsappNumber": "+977 9888888888",
-  "telegramHandle": "@kmtopupnepal",
+  "telegramHandle": "@kmtopup",
   "facebookUrl": "https://facebook.com",
   "youtubeUrl": "https://youtube.com",
   "supportHours": "7:00 AM – 11:00 PM NPT",
@@ -16,6 +16,8 @@
     "accent": "#2563eb",
     "font": "geist",
     "radius": "balanced",
-    "density": "comfortable"
+    "density": "comfortable",
+    "homepageLayout": "classic",
+    "mobileAppMode": true
   }
 }

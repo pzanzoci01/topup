@@ -37,13 +37,17 @@ import {
 } from "@phosphor-icons/react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
-import { convertImageToWebP } from "@/lib/githubCms";
+import {
+  convertImageToWebP,
+  resolveCmsMediaUrl,
+} from "@/lib/githubCms";
 import {
   exportDatabaseBackup,
   formatNpr,
   formatRelativeTime,
 } from "@/lib/storage";
 import type {
+  HomepageLayout,
   Order,
   OrderStatus,
   ProductCategory,
@@ -110,6 +114,7 @@ export function AdminDashboard() {
     categories,
     settings,
     hasPendingSync,
+    lastSyncError,
     syncingNow,
     loginAdmin,
     logoutAdmin,
@@ -277,11 +282,12 @@ export function AdminDashboard() {
     }
   };
 
-  // Simple unified Save button (local-first + hourly/on-close signed sync)
+  // Simple unified Save button (local-first + signed sync)
   const handleSimpleSave = async (override?: {
     packages?: TopUpPackage[];
     categories?: ProductCategory[];
     settings?: StoreSettings;
+    forceSync?: boolean;
   }) => {
     const res = await saveChanges(override);
     showNotice(res.message);
@@ -467,7 +473,7 @@ export function AdminDashboard() {
   const handleSaveSettingsForm = async (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings(draftSettings, true);
-    await handleSimpleSave({ settings: draftSettings });
+    await handleSimpleSave({ settings: draftSettings, forceSync: true });
   };
 
   const applyThemePatch = (patch: Partial<StoreSettings["theme"]>) => {
@@ -940,11 +946,12 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() =>
-                void handleSimpleSave(
-                  activeSection === "qr" || activeSection === "appearance"
+                void handleSimpleSave({
+                  ...(activeSection === "qr" || activeSection === "appearance"
                     ? { settings: draftSettings }
-                    : undefined
-                )
+                    : {}),
+                  forceSync: true,
+                })
               }
               disabled={syncingNow}
               className="inline-flex h-8 items-center gap-1.5 theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
@@ -960,6 +967,12 @@ export function AdminDashboard() {
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
+          {lastSyncError && (
+            <div className="theme-inner border border-[#e5484d]/35 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#e5484d]">
+              Sync warning: {lastSyncError}
+            </div>
+          )}
+
           {saveNotice && (
             <div className="flex items-center justify-between gap-3 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-3 text-xs text-[var(--text-primary)]">
               <span>{saveNotice}</span>
@@ -1504,7 +1517,7 @@ export function AdminDashboard() {
                   >
                     <div className="flex items-start gap-3.5">
                       <img
-                        src={pkg.image}
+                        src={resolveCmsMediaUrl(pkg.image)}
                         alt={pkg.name}
                         className="h-16 w-16 theme-control object-cover border border-[var(--border-hairline)] bg-[var(--bg-deep)] shrink-0"
                       />
@@ -1579,7 +1592,7 @@ export function AdminDashboard() {
 
                 <div className="mt-4 flex flex-col items-center theme-inner bg-white p-4">
                   <img
-                    src={draftSettings.fonepayQrUrl}
+                    src={resolveCmsMediaUrl(draftSettings.fonepayQrUrl)}
                     alt="Current Fonepay QR"
                     className="h-52 w-52 object-contain"
                   />
@@ -1754,6 +1767,116 @@ export function AdminDashboard() {
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
               <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-6">
+                {/* Site Brand Name */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs text-[var(--text-secondary)]">
+                    Website name
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.brandName}
+                    onChange={(e) => {
+                      const next = { ...draftSettings, brandName: e.target.value };
+                      setDraftSettings(next);
+                      updateSettings(next, true);
+                    }}
+                    placeholder="KM TOPUP"
+                    className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </div>
+
+                {/* 3 Selectable Homepages */}
+                <div>
+                  <h2 className="text-base font-medium text-[var(--text-primary)]">
+                    Homepage layout
+                  </h2>
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    Switch between 2 desktop homepages or the full app interface
+                    without editing code.
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        {
+                          key: "classic",
+                          label: "Classic Split",
+                          tag: "Desktop 1",
+                          desc: "Editorial hero + quick rate table + catalog",
+                        },
+                        {
+                          key: "showcase",
+                          label: "Game Store",
+                          tag: "Desktop 2",
+                          desc: "Storefront banner + search + 4-col grid",
+                        },
+                        {
+                          key: "app",
+                          label: "App Interface",
+                          tag: "App layout",
+                          desc: "Tabbed app shell with bottom navigation",
+                        },
+                      ] as {
+                        key: HomepageLayout;
+                        label: string;
+                        tag: string;
+                        desc: string;
+                      }[]
+                    ).map((hp) => {
+                      const active =
+                        (draftSettings.theme.homepageLayout || "classic") ===
+                        hp.key;
+                      return (
+                        <button
+                          key={hp.key}
+                          type="button"
+                          onClick={() =>
+                            applyThemePatch({ homepageLayout: hp.key })
+                          }
+                          className={`flex flex-col items-start gap-1.5 theme-inner border p-3.5 text-left transition-colors ${
+                            active
+                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-[var(--text-primary)]">
+                              {hp.label}
+                            </span>
+                            <span className="rounded bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-ink)]">
+                              {hp.tag}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                            {hp.desc}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Mobile App-Like Mode Toggle */}
+                  <label className="mt-3 flex items-center justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3.5 py-3 cursor-pointer">
+                    <div>
+                      <p className="text-xs font-medium text-[var(--text-primary)]">
+                        App-like interface on mobile
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Automatically shows the bottom-tab app interface on
+                        phones even when Desktop uses Classic Split or Game
+                        Store.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={draftSettings.theme.mobileAppMode !== false}
+                      onChange={(e) =>
+                        applyThemePatch({ mobileAppMode: e.target.checked })
+                      }
+                      className="h-4 w-4 shrink-0 rounded accent-[var(--accent)]"
+                    />
+                  </label>
+                </div>
+
                 <div>
                   <h2 className="text-base font-medium text-[var(--text-primary)]">
                     Theme mode
@@ -2242,7 +2365,7 @@ export function AdminDashboard() {
 
             <div className="flex items-center gap-4">
               <img
-                src={editingPkg.image}
+                src={resolveCmsMediaUrl(editingPkg.image)}
                 alt={editingPkg.name}
                 className="h-20 w-20 theme-inner object-cover border border-[var(--border-strong)] bg-[var(--bg-deep)] shrink-0"
               />

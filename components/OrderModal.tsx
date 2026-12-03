@@ -17,6 +17,7 @@ import { useStore } from "@/components/StoreProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   convertImageToWebP,
+  resolveCmsMediaUrl,
   sendOrderScreenshotToGmail,
 } from "@/lib/githubCms";
 import { formatNpr, generateOrderId } from "@/lib/storage";
@@ -176,7 +177,7 @@ export function OrderModal({
   const whatsappClean = settings.whatsappNumber.replace(/[^\d]/g, "");
   const whatsappHref = createdOrder
     ? `https://wa.me/${whatsappClean}?text=${encodeURIComponent(
-        `Hi KM TopUp Nepal, I placed order ${createdOrder.id} for ${createdOrder.packageName} (UID: ${createdOrder.playerUid}, Ref: ${createdOrder.transactionRef}).`
+        `Hi ${settings.brandName}, I placed order ${createdOrder.id} for ${createdOrder.packageName} (UID: ${createdOrder.playerUid}, Ref: ${createdOrder.transactionRef}).`
       )}`
     : `https://wa.me/${whatsappClean}`;
 
@@ -195,7 +196,7 @@ export function OrderModal({
         <div className="flex items-center justify-between border-b border-[rgba(238,240,245,0.08)] bg-[#0b0d14] px-6 py-4">
           <div className="flex items-center gap-3">
             <img
-              src={activePackage.image}
+              src={resolveCmsMediaUrl(activePackage.image)}
               alt={activePackage.name}
               className="h-9 w-9 rounded-lg object-cover border border-[rgba(238,240,245,0.1)]"
             />
@@ -374,8 +375,8 @@ export function OrderModal({
                       1. Scan Fonepay QR
                     </p>
                     <a
-                      href={settings.fonepayQrUrl}
-                      download="km-topup-nepal-fonepay-qr.webp"
+                      href={resolveCmsMediaUrl(settings.fonepayQrUrl)}
+                      download="km-topup-fonepay-qr.webp"
                       className="inline-flex items-center gap-1 text-xs text-[#60a5fa] hover:underline"
                     >
                       <DownloadSimpleIcon size={14} />
@@ -385,8 +386,8 @@ export function OrderModal({
 
                   <div className="flex flex-col items-center rounded-lg bg-white p-3">
                     <img
-                      src={settings.fonepayQrUrl}
-                      alt="KM TopUp Nepal Fonepay QR code"
+                      src={resolveCmsMediaUrl(settings.fonepayQrUrl)}
+                      alt={`${settings.brandName} Fonepay QR code`}
                       className="h-52 w-52 object-contain"
                     />
                     <p className="mt-2 text-xs font-medium text-[#111827]">

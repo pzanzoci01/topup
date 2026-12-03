@@ -74,6 +74,7 @@ interface StoreContextValue {
   cmsStatus: ServerCmsStatus | null;
   hasPendingSync: boolean;
   lastSyncedAt: number;
+  lastSyncError: string | null;
   syncingNow: boolean;
   unreadCount: number;
   placeOrder: (input: CreateOrderInput) => { order: Order; saved: boolean };
@@ -90,7 +91,8 @@ interface StoreContextValue {
     packages?: TopUpPackage[];
     categories?: ProductCategory[];
     settings?: StoreSettings;
-  }) => Promise<{ syncedRemote: boolean; message: string }>;
+    forceSync?: boolean;
+  }) => Promise<{ syncedRemote: boolean; message: string; error?: string }>;
   markNotificationsRead: () => void;
   clearNotifications: () => void;
   loginAdmin: (
@@ -121,6 +123,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [cmsStatus, setCmsStatus] = useState<ServerCmsStatus | null>(null);
   const [hasPendingSync, setHasPendingSync] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(0);
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
 
   const syncInFlightRef = useRef(false);
@@ -158,8 +161,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       packages?: TopUpPackage[];
       categories?: ProductCategory[];
       settings?: StoreSettings;
-    }): Promise<boolean> => {
-      if (syncInFlightRef.current) return false;
+    }): Promise<{ ok: boolean; error?: string; changedFilesCount?: number }> => {
+      if (syncInFlightRef.current) {
+        return { ok: false, error: "Sync already in progress." };
+      }
       syncInFlightRef.current = true;
       if (!opts?.keepalive) setSyncingNow(true);
 
@@ -186,12 +191,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             saveStoredSettings(res.publishedConfig, false);
           }
           markRemoteSyncedNow();
+          setLastSyncError(null);
           syncFromStorage();
-          return true;
+          return { ok: true, changedFilesCount: res.changedFilesCount };
         }
-        return false;
-      } catch {
-        return false;
+        return { ok: false, error: "Remote sync is not configured on server." };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Remote sync failed.";
+        setLastSyncError(msg);
+        return { ok: false, error: msg };
       } finally {
         syncInFlightRef.current = false;
         if (!opts?.keepalive) setSyncingNow(false);
@@ -217,7 +226,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSessionUser(authedUser);
         setCmsStatus(status);
 
-        // When an authorized user opens the site with queued local edits, sync them cleanly
         if (authedUser && status?.configured && hasPendingRemoteSync()) {
           void flushRemoteSync();
         }
@@ -233,7 +241,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [flushRemoteSync]);
 
-  // Initial hydration + remote JSON load (when no local pending edits)
+  // Initial hydration: read live GitHub/local CMS JSON via /api/cms/data
   useEffect(() => {
     let active = true;
 
@@ -243,40 +251,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       if (!hasPendingRemoteSync()) {
         try {
-          const [catRes, catsRes, cfgRes] = await Promise.all([
-            fetch("/data/catalog.json", { cache: "no-store" }),
-            fetch("/data/categories.json", { cache: "no-store" }),
-            fetch("/data/store-config.json", { cache: "no-store" }),
-          ]);
+          const res = await fetch("/api/cms/data", { cache: "no-store" });
+          if (active && res.ok) {
+            const payload = (await res.json()) as {
+              packages?: TopUpPackage[] | null;
+              categories?: ProductCategory[] | null;
+              config?: Partial<PublicStoreConfig> | null;
+            };
 
-          if (active && catRes.ok) {
-            const remoteCatalog = (await catRes.json()) as TopUpPackage[];
-            if (Array.isArray(remoteCatalog) && remoteCatalog.length > 0) {
-              setPackages(remoteCatalog);
+            if (Array.isArray(payload.packages) && payload.packages.length > 0) {
+              setPackages(payload.packages);
+              saveStoredPackages(payload.packages, false);
             }
-          }
 
-          if (active && catsRes.ok) {
-            const remoteCategories = (await catsRes.json()) as ProductCategory[];
-            if (Array.isArray(remoteCategories) && remoteCategories.length > 0) {
-              setCategories(remoteCategories);
+            if (
+              Array.isArray(payload.categories) &&
+              payload.categories.length > 0
+            ) {
+              setCategories(payload.categories);
+              saveStoredCategories(payload.categories, false);
             }
-          }
 
-          if (active && cfgRes.ok) {
-            const remoteConfig =
-              (await cfgRes.json()) as Partial<PublicStoreConfig>;
-            const localSettings = getSettings();
-            setSettings({
-              ...DEFAULT_SETTINGS,
-              ...localSettings,
-              ...remoteConfig,
-              theme: {
-                ...DEFAULT_THEME,
-                ...(localSettings.theme || {}),
-                ...(remoteConfig.theme || {}),
-              },
-            });
+            if (payload.config) {
+              const mergedSettings: StoreSettings = {
+                ...DEFAULT_SETTINGS,
+                ...payload.config,
+                theme: {
+                  ...DEFAULT_THEME,
+                  ...(payload.config.theme || {}),
+                },
+              };
+              setSettings(mergedSettings);
+              saveStoredSettings(mergedSettings, false);
+            }
           }
         } catch {
           // fallback to defaults / localStorage
@@ -306,7 +313,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [syncFromStorage, refreshSession]);
 
-  // Automatic 1-hour batch sync + guaranteed flush when closing/leaving the site
+  // Automatic 1-hour batch sync + flush when closing/hiding the site
   useEffect(() => {
     if (!sessionUser || !cmsStatus?.configured) return;
 
@@ -389,16 +396,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   /**
-   * Local-first save: always saves immediately in browser localStorage, then
-   * syncs remotely with an HMAC signature only if >= 1 hour has passed since
-   * the previous sync (otherwise batched for hourly / on-close sync).
+   * Local-first save:
+   * - Always persists immediately to localStorage.
+   * - Syncs immediately with an HMAC signature when new images were uploaded
+   *   (avoids browser 64KB keepalive cap), when forceSync is true, or when >= 1 hour
+   *   has elapsed since the previous sync.
+   * - Otherwise batches changes for automatic hourly or on-close sync.
    */
   const saveChanges = useCallback(
     async (override?: {
       packages?: TopUpPackage[];
       categories?: ProductCategory[];
       settings?: StoreSettings;
-    }): Promise<{ syncedRemote: boolean; message: string }> => {
+      forceSync?: boolean;
+    }): Promise<{ syncedRemote: boolean; message: string; error?: string }> => {
       const nextPackages = override?.packages ?? getPackages();
       const nextCategories = override?.categories ?? getCategories();
       const nextSettings = override?.settings ?? getSettings();
@@ -408,31 +419,62 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       saveStoredSettings(nextSettings, true);
       syncFromStorage();
 
-      if (!sessionUser || !cmsStatus?.configured) {
+      if (!sessionUser) {
         return {
           syncedRemote: false,
-          message: "Saved locally.",
+          message: "Saved locally. Sign in as admin to sync.",
         };
       }
 
+      const hasPendingImageUpload =
+        nextPackages.some((p) => p.image.startsWith("data:image/")) ||
+        nextSettings.fonepayQrUrl.startsWith("data:image/");
+
       const elapsed = Date.now() - getLastRemoteSyncAt();
-      if (elapsed >= REMOTE_SYNC_INTERVAL_MS) {
-        const synced = await flushRemoteSync({
+      const shouldSyncNow =
+        Boolean(override?.forceSync) ||
+        hasPendingImageUpload ||
+        elapsed >= REMOTE_SYNC_INTERVAL_MS;
+
+      if (!cmsStatus?.configured && !override?.forceSync && !hasPendingImageUpload) {
+        const missing = cmsStatus?.missingVars?.length
+          ? ` Missing env: ${cmsStatus.missingVars.join(", ")}.`
+          : "";
+        return {
+          syncedRemote: false,
+          message: `Saved locally.${missing}`,
+        };
+      }
+
+      if (shouldSyncNow) {
+        const result = await flushRemoteSync({
           packages: nextPackages,
           categories: nextCategories,
           settings: nextSettings,
         });
+        if (result.ok) {
+          return {
+            syncedRemote: true,
+            message:
+              typeof result.changedFilesCount === "number" &&
+              result.changedFilesCount === 0
+                ? "Saved. Already up to date on GitHub."
+                : "Saved and synced to GitHub.",
+          };
+        }
         return {
-          syncedRemote: synced,
-          message: synced
-            ? "Saved and synced."
-            : "Saved locally. Will retry sync automatically.",
+          syncedRemote: false,
+          message: result.error
+            ? `Saved locally. Sync error: ${result.error}`
+            : "Saved locally. Sync will retry automatically.",
+          error: result.error,
         };
       }
 
       return {
         syncedRemote: false,
-        message: "Saved locally. Queued for automatic hourly or on-close sync.",
+        message:
+          "Saved locally. Queued for hourly or on-close sync (click Save in top bar to sync now).",
       };
     },
     [sessionUser, cmsStatus, flushRemoteSync, syncFromStorage]
@@ -480,7 +522,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logoutAdmin = useCallback(async () => {
-    // Flush any pending signed changes before signing out
     if (hasPendingRemoteSync() && cmsStatus?.configured) {
       await flushRemoteSync();
     }
@@ -524,6 +565,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cmsStatus,
       hasPendingSync,
       lastSyncedAt,
+      lastSyncError,
       syncingNow,
       unreadCount,
       placeOrder,
@@ -554,6 +596,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cmsStatus,
       hasPendingSync,
       lastSyncedAt,
+      lastSyncError,
       syncingNow,
       unreadCount,
       placeOrder,

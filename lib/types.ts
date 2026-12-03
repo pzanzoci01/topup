@@ -9,6 +9,7 @@ export type ThemeMode = "dark" | "midnight" | "light";
 export type ThemeFont = "geist" | "outfit" | "jakarta" | "space";
 export type ThemeRadius = "sharp" | "balanced" | "soft";
 export type ThemeDensity = "compact" | "comfortable";
+export type HomepageLayout = "classic" | "showcase" | "app";
 
 export interface ThemeSettings {
   mode: ThemeMode;
@@ -16,6 +17,8 @@ export interface ThemeSettings {
   font: ThemeFont;
   radius: ThemeRadius;
   density: ThemeDensity;
+  homepageLayout: HomepageLayout;
+  mobileAppMode: boolean;
 }
 
 export type PaymentMethod = "fonepay_qr";
@@ -43,6 +46,7 @@ export interface SafeTeamMember {
 
 export interface ServerCmsStatus {
   configured: boolean;
+  missingVars?: string[];
   repoHint: string | null;
   branch: string;
 }
@@ -109,7 +113,6 @@ export interface StoreSettings {
   youtubeUrl: string;
   supportHours: string;
   orderGmail: string;
-  /** Optional comma-separated CC emails so staff/partners also receive order receipts */
   optionalEmails: string;
   theme: ThemeSettings;
 }

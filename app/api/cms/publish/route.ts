@@ -19,10 +19,16 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!getServerCmsStatus().configured) {
+  const status = getServerCmsStatus();
+  if (!status.configured) {
     return NextResponse.json(
-      { ok: false, skipped: true, reason: "Server remote sync env not set." },
-      { status: 200 }
+      {
+        ok: false,
+        error: `Missing server environment variables: ${status.missingVars.join(
+          ", "
+        )}. Add them in Vercel → Settings → Environment Variables and redeploy.`,
+      },
+      { status: 503 }
     );
   }
 

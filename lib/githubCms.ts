@@ -4,6 +4,30 @@ import type {
   TopUpPackage,
 } from "./types";
 
+/**
+ * Resolves CMS-uploaded image paths (/images/products/... and /images/fonepay-qr.*)
+ * through /api/cms/media so newly uploaded images display immediately from GitHub
+ * (even on private repos or before a host rebuild finishes).
+ */
+export function resolveCmsMediaUrl(src: string | undefined | null): string {
+  if (!src) return "/images/freefire-diamonds/100-diamonds.webp";
+  if (
+    src.startsWith("data:") ||
+    src.startsWith("http://") ||
+    src.startsWith("https://") ||
+    src.startsWith("/api/")
+  ) {
+    return src;
+  }
+  if (
+    src.startsWith("/images/products/") ||
+    src.startsWith("/images/fonepay-qr.")
+  ) {
+    return `/api/cms/media?path=${encodeURIComponent(src)}`;
+  }
+  return src;
+}
+
 export interface WebPConversionResult {
   dataUrl: string;
   base64: string;
@@ -166,7 +190,7 @@ export async function sendOrderScreenshotToGmail(
   const formData = new FormData();
   formData.append(
     "_subject",
-    `New KM TopUp Order ${input.orderId} — ${input.packageName}`
+    `New KM TOPUP Order ${input.orderId} — ${input.packageName}`
   );
   formData.append("_template", "table");
   formData.append("_captcha", "false");
