@@ -1,0 +1,13 @@
+{
+  "brandName": "KM TopUp Nepal",
+  "fonepayQrUrl": "/images/fonepay-qr-placeholder.svg",
+  "fonepayMerchantName": "KM TopUp Nepal",
+  "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Free Fire UID in remarks.",
+  "phoneNumber": "+977 980-0000000",
+  "whatsappNumber": "+977 980-0000000",
+  "telegramHandle": "@kmtopupnepal",
+  "facebookUrl": "https://facebook.com",
+  "youtubeUrl": "https://youtube.com",
+  "supportHours": "7:00 AM – 11:00 PM NPT",
+  "orderGmail": ""
+}

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="480" viewBox="0 0 420 480">
+  <rect width="420" height="480" rx="24" fill="#ffffff"/>
+  <rect x="0" y="0" width="420" height="68" rx="24" fill="#0f172a"/>
+  <rect x="0" y="44" width="420" height="24" fill="#0f172a"/>
+  <text x="210" y="34" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">FONEPAY QR PLACEHOLDER</text>
+  <text x="210" y="54" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#38bdf8" text-anchor="middle">KM TOPUP NEPAL • REPLACE WITH YOUR REAL QR</text>
+
+  <!-- Crisp placeholder QR grid -->
+  <g transform="translate(80, 96)" fill="#0f172a">
+    <!-- Top-left finder -->
+    <rect x="0" y="0" width="66" height="66" rx="6" fill="#0f172a"/>
+    <rect x="10" y="10" width="46" height="46" rx="3" fill="#ffffff"/>
+    <rect x="20" y="20" width="26" height="26" rx="2" fill="#0f172a"/>
+    <!-- Top-right finder -->
+    <rect x="194" y="0" width="66" height="66" rx="6" fill="#0f172a"/>
+    <rect x="204" y="10" width="46" height="46" rx="3" fill="#ffffff"/>
+    <rect x="214" y="20" width="26" height="26" rx="2" fill="#0f172a"/>
+    <!-- Bottom-left finder -->
+    <rect x="0" y="194" width="66" height="66" rx="6" fill="#0f172a"/>
+    <rect x="10" y="204" width="46" height="46" rx="3" fill="#ffffff"/>
+    <rect x="20" y="214" width="26" height="26" rx="2" fill="#0f172a"/>
+
+    <!-- Data modules -->
+    <rect x="84" y="8" width="14" height="14"/>
+    <rect x="112" y="8" width="14" height="28"/>
+    <rect x="140" y="8" width="28" height="14"/>
+    <rect x="84" y="36" width="14" height="28"/>
+    <rect x="140" y="36" width="14" height="14"/>
+    <rect x="168" y="22" width="14" height="28"/>
+
+    <rect x="12" y="84" width="28" height="14"/>
+    <rect x="54" y="84" width="14" height="28"/>
+    <rect x="84" y="84" width="28" height="14"/>
+    <rect x="140" y="84" width="28" height="14"/>
+    <rect x="194" y="84" width="14" height="28"/>
+    <rect x="222" y="84" width="28" height="14"/>
+
+    <rect x="12" y="112" width="14" height="28"/>
+    <rect x="40" y="126" width="28" height="14"/>
+    <rect x="194" y="126" width="28" height="14"/>
+    <rect x="236" y="112" width="14" height="28"/>
+
+    <rect x="12" y="154" width="28" height="14"/>
+    <rect x="54" y="154" width="28" height="14"/>
+    <rect x="96" y="168" width="14" height="28"/>
+    <rect x="140" y="168" width="28" height="14"/>
+    <rect x="182" y="154" width="28" height="14"/>
+    <rect x="222" y="154" width="28" height="28"/>
+
+    <rect x="84" y="210" width="28" height="14"/>
+    <rect x="126" y="196" width="14" height="28"/>
+    <rect x="154" y="210" width="28" height="14"/>
+    <rect x="194" y="196" width="28" height="28"/>
+    <rect x="236" y="196" width="14" height="14"/>
+
+    <rect x="84" y="238" width="14" height="22"/>
+    <rect x="112" y="238" width="28" height="22"/>
+    <rect x="168" y="238" width="14" height="22"/>
+    <rect x="208" y="238" width="42" height="22"/>
+
+    <!-- Center badge -->
+    <rect x="98" y="102" width="64" height="56" rx="12" fill="#2563eb"/>
+    <text x="130" y="136" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">KM</text>
+  </g>
+
+  <rect x="34" y="384" width="352" height="68" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="210" y="412" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a" text-anchor="middle">Upload your real Fonepay QR in Admin → Settings</text>
+  <text x="210" y="433" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#1d4ed8" text-anchor="middle">or replace /public/images/fonepay-qr-placeholder.svg</text>
+</svg>
