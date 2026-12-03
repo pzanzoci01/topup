@@ -2,10 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { toast } from "@heroui/react";
 import {
   ArrowRightIcon,
-  CopyIcon,
   FacebookLogoIcon,
   MagnifyingGlassIcon,
   PhoneIcon,
@@ -19,6 +17,7 @@ import { MobileAppHome } from "@/components/MobileAppHome";
 import { Navbar } from "@/components/Navbar";
 import { OrderModal } from "@/components/OrderModal";
 import { OrderTracker } from "@/components/OrderTracker";
+import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
@@ -83,25 +82,10 @@ export function Storefront() {
     [availablePackages]
   );
 
-  const myOrders: Order[] = useMemo(
-    () =>
-      myOrderIds
-        .map((id) => orders.find((o) => o.id === id))
-        .filter((o): o is Order => Boolean(o))
-        .slice(0, 3),
-    [myOrderIds, orders]
-  );
-
-  const myLatestOrder: Order | undefined = myOrders[0];
-
-  const handleCopyTrackingId = async (orderId: string) => {
-    try {
-      await navigator.clipboard.writeText(orderId);
-      toast.success("Tracking number copied", { description: orderId });
-    } catch {
-      // ignore
-    }
-  };
+  const myLatestOrder: Order | undefined = useMemo(() => {
+    if (myOrderIds.length === 0) return undefined;
+    return orders.find((o) => o.id === myOrderIds[0]);
+  }, [myOrderIds, orders]);
 
   const handleOrderCreated = (order: Order) => {
     setTrackedOrderId(order.id);
@@ -150,70 +134,22 @@ export function Storefront() {
 
       {/* Desktop Homepage (Classic Split OR Game Store Showcase) */}
       <div
-        className={`${
-          useMobileApp ? "hidden md:flex" : "flex"
-        } min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-primary)]`}
+        className={`${useMobileApp ? "hidden md:flex" : "flex"
+          } min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-primary)]`}
       >
         <Navbar onSelectOrderTrack={(id) => setTrackedOrderId(id)} />
 
-        {myLatestOrder && (
-          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-card)]">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8 text-xs">
-              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <span className="text-[var(--text-muted)]">
-                  Your tracking number:
-                </span>
-                <span className="font-mono font-medium text-[var(--accent-ink)] tabular-nums">
-                  {myLatestOrder.id}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyTrackingId(myLatestOrder.id)}
-                  className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  <CopyIcon size={11} />
-                  Copy
-                </button>
-                <span className="hidden sm:inline text-[var(--text-secondary)] truncate">
-                  · {myLatestOrder.packageName}
-                </span>
-                <StatusBadge status={myLatestOrder.status} compact />
-                {myOrders.length > 1 && (
-                  <div className="hidden lg:flex items-center gap-1.5 pl-1 border-l border-[var(--border-hairline)]">
-                    {myOrders.slice(1).map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => {
-                          setTrackedOrderId(o.id);
-                          document
-                            .getElementById("track")
-                            ?.scrollIntoView({ behavior: "smooth" });
-                        }}
-                        className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                      >
-                        {o.id}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setTrackedOrderId(myLatestOrder.id);
-                  document
-                    .getElementById("track")
-                    ?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="inline-flex items-center gap-1 font-medium text-[var(--accent-ink)] hover:underline whitespace-nowrap"
-              >
-                Track order
-                <ArrowRightIcon size={13} />
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Floating Order Tracking Toast (bottom-right on desktop, top-middle on mobile; auto-hides after 10 mins) */}
+        <OrderTrackingToast
+          order={myLatestOrder}
+          nowMs={nowMs}
+          onTrack={(id) => {
+            setTrackedOrderId(id);
+            document
+              .getElementById("track")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
 
         <main className="flex-1">
           {/* ==================== HOMEPAGE 1: CLASSIC SPLIT ==================== */}
@@ -224,11 +160,10 @@ export function Storefront() {
                   <img
                     src="/images/hero-freefire.webp"
                     alt="Blue gaming diamonds on dark surface"
-                    className={`h-full w-full object-cover object-right ${
-                      settings.theme.mode === "light"
+                    className={`h-full w-full object-cover object-right ${settings.theme.mode === "light"
                         ? "opacity-10"
                         : "opacity-35"
-                    }`}
+                      }`}
                   />
                   <div
                     className="absolute inset-0"
@@ -359,11 +294,10 @@ export function Storefront() {
                       <button
                         type="button"
                         onClick={() => setSelectedCategory("all")}
-                        className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
-                          selectedCategory === "all"
+                        className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${selectedCategory === "all"
                             ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                             : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
+                          }`}
                       >
                         All
                       </button>
@@ -372,11 +306,10 @@ export function Storefront() {
                           key={cat.id}
                           type="button"
                           onClick={() => setSelectedCategory(cat.id)}
-                          className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
-                            selectedCategory === cat.id
+                          className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${selectedCategory === cat.id
                               ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                               : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                          }`}
+                            }`}
                         >
                           {cat.name}
                         </button>
@@ -385,16 +318,14 @@ export function Storefront() {
                   )}
 
                   <div
-                    className={`grid grid-cols-2 md:grid-cols-3 ${
-                      isCompact ? "gap-3" : "gap-4 sm:gap-5"
-                    }`}
+                    className={`grid grid-cols-2 md:grid-cols-3 ${isCompact ? "gap-3" : "gap-4 sm:gap-5"
+                      }`}
                   >
                     {visiblePackages.map((pkg) => (
                       <div
                         key={pkg.id}
-                        className={`group flex flex-col theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] transition-colors duration-150 hover:border-[var(--border-strong)] ${
-                          isCompact ? "p-2.5 sm:p-3" : "p-3 sm:p-4"
-                        }`}
+                        className={`group flex flex-col theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] transition-colors duration-150 hover:border-[var(--border-strong)] ${isCompact ? "p-2.5 sm:p-3" : "p-3 sm:p-4"
+                          }`}
                       >
                         <div className="relative overflow-hidden theme-inner bg-[var(--bg-deep)] aspect-square flex items-center justify-center border border-[var(--border-hairline)]">
                           <img
@@ -556,11 +487,10 @@ export function Storefront() {
                     <img
                       src="/images/hero-freefire.webp"
                       alt="KM TOPUP storefront showcase"
-                      className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-right ${
-                        settings.theme.mode === "light"
+                      className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-right ${settings.theme.mode === "light"
                           ? "opacity-10"
                           : "opacity-35"
-                      }`}
+                        }`}
                     />
                     <div
                       className="pointer-events-none absolute inset-0"
@@ -614,11 +544,10 @@ export function Storefront() {
                       <button
                         type="button"
                         onClick={() => setSelectedCategory("all")}
-                        className={`h-9 theme-control border px-3.5 text-xs font-medium ${
-                          selectedCategory === "all"
+                        className={`h-9 theme-control border px-3.5 text-xs font-medium ${selectedCategory === "all"
                             ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                             : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                        }`}
+                          }`}
                       >
                         All ({availablePackages.length})
                       </button>
@@ -631,11 +560,10 @@ export function Storefront() {
                             key={cat.id}
                             type="button"
                             onClick={() => setSelectedCategory(cat.id)}
-                            className={`h-9 theme-control border px-3.5 text-xs font-medium ${
-                              selectedCategory === cat.id
+                            className={`h-9 theme-control border px-3.5 text-xs font-medium ${selectedCategory === cat.id
                                 ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                                 : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                            }`}
+                              }`}
                           >
                             {cat.name} ({count})
                           </button>
@@ -739,7 +667,297 @@ export function Storefront() {
             </>
           )}
 
-          {/* SUPPORT CHANNELS (Shared across Classic & Showcase) */}
+          {/* ==================== HOMEPAGE 3: CATALOG FIRST ==================== */}
+          {layout === "catalog" && (
+            <>
+              <PromotionsShowcase
+                promotions={promotions}
+                nowMs={nowMs}
+                className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8"
+              />
+
+              <section id="products" className="scroll-mt-20 py-8">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                        {settings.brandName} Catalog
+                      </h1>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                        Select a product and pay directly with Fonepay QR.
+                      </p>
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                      <MagnifyingGlassIcon
+                        size={15}
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                      />
+                      <input
+                        type="text"
+                        value={showcaseSearch}
+                        onChange={(e) => setShowcaseSearch(e.target.value)}
+                        placeholder="Search games or subscriptions"
+                        className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    {/* Left Category Sidebar */}
+                    <aside className="lg:col-span-3 theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3 space-y-1">
+                      <p className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)]">
+                        Categories
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory("all")}
+                        className={`flex w-full items-center justify-between theme-control px-3 py-2 text-xs font-medium transition-colors ${selectedCategory === "all"
+                            ? "bg-[var(--accent)]/15 text-[var(--text-primary)] border border-[var(--accent)]/40"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                          }`}
+                      >
+                        <span>All products</span>
+                        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {availablePackages.length}
+                        </span>
+                      </button>
+                      {activeCategories.map((cat) => {
+                        const count = availablePackages.filter(
+                          (p) => p.category === cat.id
+                        ).length;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setSelectedCategory(cat.id)}
+                            className={`flex w-full items-center justify-between theme-control px-3 py-2 text-xs font-medium transition-colors ${selectedCategory === cat.id
+                                ? "bg-[var(--accent)]/15 text-[var(--text-primary)] border border-[var(--accent)]/40"
+                                : "text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                              }`}
+                          >
+                            <span className="truncate">{cat.name}</span>
+                            <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </aside>
+
+                    {/* Right Product Grid */}
+                    <div className="lg:col-span-9">
+                      <div
+                        className={`grid grid-cols-2 sm:grid-cols-3 ${isCompact ? "gap-3" : "gap-4"
+                          }`}
+                      >
+                        {visiblePackages.map((pkg) => (
+                          <div
+                            key={pkg.id}
+                            className="flex flex-col theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3 transition-colors hover:border-[var(--border-strong)]"
+                          >
+                            <div className="aspect-square overflow-hidden theme-inner border border-[var(--border-hairline)] bg-[var(--bg-deep)]">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={resolveCmsMediaUrl(pkg.image)}
+                                alt={pkg.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                            <div className="mt-3 flex flex-1 flex-col justify-between">
+                              <div>
+                                <p className="text-[11px] text-[var(--text-muted)] truncate">
+                                  {categoryMap.get(pkg.category) || "Top-up"}
+                                </p>
+                                <h3 className="mt-0.5 text-sm font-medium text-[var(--text-primary)] truncate">
+                                  {pkg.name}
+                                </h3>
+                              </div>
+                              <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5">
+                                <span className="font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
+                                  {formatNpr(pkg.priceNpr)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedPackage(pkg)}
+                                  className="inline-flex h-8 items-center theme-control bg-[var(--accent)] px-3 text-xs font-medium text-white hover:opacity-90"
+                                >
+                                  Buy
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <OrderTracker
+                externalOrderId={trackedOrderId}
+                onSelectOrderId={setTrackedOrderId}
+              />
+            </>
+          )}
+
+          {/* ==================== HOMEPAGE 4: MINIMAL BENTO ==================== */}
+          {layout === "minimal" && (
+            <>
+              <section className="border-b border-[var(--border-hairline)] py-12">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                  <div className="mx-auto max-w-2xl text-center">
+                    <h1 className="text-3xl sm:text-5xl font-medium tracking-[-0.025em] leading-[1.08] text-[var(--text-primary)]">
+                      {settings.brandName}
+                    </h1>
+                    <p className="mt-3 text-sm sm:text-base text-[var(--text-secondary)]">
+                      Direct game currency, passes, and digital subscriptions in
+                      NPR with Fonepay QR verification.
+                    </p>
+                    <div className="mt-6 flex items-center justify-center gap-3">
+                      <a
+                        href="#products"
+                        className="inline-flex h-10 items-center gap-2 theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90"
+                      >
+                        Browse store
+                        <ArrowRightIcon size={14} />
+                      </a>
+                      <a
+                        href="#track"
+                        className="inline-flex h-10 items-center theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-5 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      >
+                        Track order
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Clean 3-column bento overview */}
+                  <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Catalog
+                      </p>
+                      <p className="mt-1.5 font-mono text-2xl font-medium text-[var(--text-primary)] tabular-nums">
+                        {availablePackages.length} items
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                        Across {activeCategories.length} categories in NPR
+                      </p>
+                    </div>
+                    <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Payment
+                      </p>
+                      <p className="mt-1.5 text-2xl font-medium text-[var(--text-primary)]">
+                        Fonepay QR
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                        eSewa, Khalti, ConnectIPS &amp; mobile banking
+                      </p>
+                    </div>
+                    <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Support hours
+                      </p>
+                      <p className="mt-1.5 text-2xl font-medium text-[var(--text-primary)]">
+                        5–10 mins
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                        {settings.supportHours}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <PromotionsShowcase
+                promotions={promotions}
+                nowMs={nowMs}
+                className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8"
+              />
+
+              <section id="products" className="scroll-mt-20 py-12">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <h2 className="text-xl font-medium text-[var(--text-primary)]">
+                      Store items
+                    </h2>
+                    {activeCategories.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory("all")}
+                          className={`h-8 theme-control border px-3 text-xs font-medium ${selectedCategory === "all"
+                              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                            }`}
+                        >
+                          All
+                        </button>
+                        {activeCategories.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setSelectedCategory(cat.id)}
+                            className={`h-8 theme-control border px-3 text-xs font-medium ${selectedCategory === cat.id
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                              }`}
+                          >
+                            {cat.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {visiblePackages.map((pkg) => (
+                      <div
+                        key={pkg.id}
+                        className="flex items-center justify-between gap-3.5 theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={resolveCmsMediaUrl(pkg.image)}
+                            alt={pkg.name}
+                            loading="lazy"
+                            className="h-14 w-14 shrink-0 theme-inner object-cover border border-[var(--border-hairline)] bg-[var(--bg-deep)]"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[11px] text-[var(--text-muted)] truncate">
+                              {categoryMap.get(pkg.category) || "Top-up"}
+                            </p>
+                            <h3 className="text-sm font-medium text-[var(--text-primary)] truncate">
+                              {pkg.name}
+                            </h3>
+                            <p className="mt-0.5 font-mono text-xs text-[var(--accent-ink)] tabular-nums">
+                              {formatNpr(pkg.priceNpr)}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPackage(pkg)}
+                          className="inline-flex h-9 shrink-0 items-center theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white hover:opacity-90"
+                        >
+                          Buy
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              <OrderTracker
+                externalOrderId={trackedOrderId}
+                onSelectOrderId={setTrackedOrderId}
+              />
+            </>
+          )}
+
+          {/* SUPPORT CHANNELS (Shared across all desktop layouts) */}
           <section id="support" className="scroll-mt-20 pb-20 pt-4">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
               <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6 sm:p-8">

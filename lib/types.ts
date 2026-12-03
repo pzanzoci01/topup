@@ -58,11 +58,22 @@ export interface Promotion {
   updatedAt: string;
 }
 
-export type ThemeMode = "dark" | "midnight" | "light";
+export type ThemeMode =
+  | "dark"
+  | "midnight"
+  | "slate"
+  | "carbon"
+  | "forest"
+  | "light";
 export type ThemeFont = "geist" | "outfit" | "jakarta" | "space";
 export type ThemeRadius = "sharp" | "balanced" | "soft";
 export type ThemeDensity = "compact" | "comfortable";
-export type HomepageLayout = "classic" | "showcase" | "app";
+export type HomepageLayout =
+  | "classic"
+  | "showcase"
+  | "catalog"
+  | "minimal"
+  | "app";
 
 export interface ThemeSettings {
   mode: ThemeMode;

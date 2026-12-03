@@ -2,12 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { toast } from "@heroui/react";
 import {
-  ArrowRightIcon,
   BellIcon,
   CheckIcon,
-  CopyIcon,
   HeadsetIcon,
   HouseIcon,
   MagnifyingGlassIcon,
@@ -21,6 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
 import { OrderTracker } from "@/components/OrderTracker";
+import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
@@ -215,106 +213,21 @@ export function MobileAppHome({
         </div>
       </header>
 
+      {/* Floating Order Tracking Toast (top middle on mobile, bottom right on desktop; auto-hides after 10 mins) */}
+      <OrderTrackingToast
+        order={myLatestOrder}
+        nowMs={nowMs}
+        onTrack={(id) => {
+          onSelectOrderId(id);
+          setTab("track");
+        }}
+      />
+
       {/* Main App Viewport */}
       <main className={`mx-auto w-full flex-1 ${containerMax} px-4 pt-4 space-y-5`}>
-        {/* Active Order Tracking Pill */}
-        {myLatestOrder && tab !== "track" && (
-          <div className="flex w-full items-center justify-between gap-2 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 py-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectOrderId(myLatestOrder.id);
-                setTab("track");
-              }}
-              className="min-w-0 flex flex-1 items-center gap-2 text-left"
-            >
-              <span className="text-[11px] text-[var(--text-muted)] shrink-0">
-                Track:
-              </span>
-              <span className="font-mono font-medium text-[var(--accent-ink)] truncate">
-                {myLatestOrder.id}
-              </span>
-              <StatusBadge status={myLatestOrder.status} compact />
-            </button>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(myLatestOrder.id);
-                    toast.success("Tracking number copied", {
-                      description: myLatestOrder.id,
-                    });
-                  } catch {
-                    // ignore
-                  }
-                }}
-                aria-label="Copy tracking number"
-                className="flex h-7 w-7 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)]"
-              >
-                <CopyIcon size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectOrderId(myLatestOrder.id);
-                  setTab("track");
-                }}
-                aria-label="View order status"
-                className="flex h-7 w-7 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)]"
-              >
-                <ArrowRightIcon size={13} />
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* ==================== TAB: HOME ==================== */}
         {tab === "home" && (
           <>
-            {/* Compact App Hero Card */}
-            <div className="relative overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-              <img
-                src="/images/hero-freefire.webp"
-                alt="KM TOPUP gaming showcase"
-                className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-right ${
-                  settings.theme.mode === "light" ? "opacity-12" : "opacity-35"
-                }`}
-              />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(90deg, var(--bg-card) 42%, color-mix(in srgb, var(--bg-card) 55%, transparent) 100%)",
-                }}
-              />
-              <div className="relative z-10 max-w-sm">
-                <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
-                  Fast game top-ups in NPR
-                </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-[var(--text-secondary)]">
-                  Pay via Fonepay QR and track delivery live by Order ID.
-                </p>
-                <div className="mt-4 flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setTab("products")}
-                    className="inline-flex h-9 items-center gap-1.5 theme-control bg-[var(--btn-primary-bg)] px-4 text-xs font-medium text-[var(--btn-primary-text)]"
-                  >
-                    Shop all
-                    <ArrowRightIcon size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTab("track")}
-                    className="inline-flex h-9 items-center theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3.5 text-xs font-medium text-[var(--text-primary)]"
-                  >
-                    Track order
-                  </button>
-                </div>
-              </div>
-            </div>
-
             {/* Dynamic Promotions (full-width, half-width, simple — auto-collapses if none) */}
             <PromotionsShowcase
               promotions={promotions}

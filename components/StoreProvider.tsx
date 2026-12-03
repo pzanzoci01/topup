@@ -139,8 +139,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState(0);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const syncInFlightRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const syncFromStorage = useCallback(() => {
     setPackages(getPackages());
@@ -679,7 +688,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider value={value}>
       {children}
-      <Toast.Provider placement="bottom end" maxVisibleToasts={3} />
+      <Toast.Provider
+        placement={isMobileViewport ? "top" : "bottom end"}
+        maxVisibleToasts={3}
+      />
     </StoreContext.Provider>
   );
 }

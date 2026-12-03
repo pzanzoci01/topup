@@ -15,6 +15,8 @@ import {
   CheckIcon,
   CopyIcon,
   DatabaseIcon,
+  DesktopIcon,
+  DeviceMobileIcon,
   DownloadSimpleIcon,
   EnvelopeSimpleIcon,
   EyeIcon,
@@ -53,6 +55,7 @@ import {
   exportDatabaseBackup,
   formatNpr,
   formatRelativeTime,
+  STORE_SYNC_EVENT,
 } from "@/lib/storage";
 import type {
   CheckoutFormPreset,
@@ -161,6 +164,10 @@ export function AdminDashboard() {
 
   // Settings & Appearance draft state
   const [draftSettings, setDraftSettings] = useState<StoreSettings>(settings);
+  const [appearancePreviewMode, setAppearancePreviewMode] = useState<
+    "desktop" | "mobile"
+  >("desktop");
+  const previewIframeRef = useRef<HTMLIFrameElement>(null);
 
   // Products & Categories CMS state
   const [productCatFilter, setProductCatFilter] = useState<string>("all");
@@ -522,6 +529,16 @@ export function AdminDashboard() {
     }
   };
 
+  const syncPreviewFrame = () => {
+    try {
+      previewIframeRef.current?.contentWindow?.dispatchEvent(
+        new CustomEvent(STORE_SYNC_EVENT)
+      );
+    } catch {
+      // ignore cross-context errors
+    }
+  };
+
   const handleLogoUpload = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -529,6 +546,7 @@ export function AdminDashboard() {
       const next = { ...draftSettings, logoUrl: webp.dataUrl };
       setDraftSettings(next);
       updateSettings(next, true);
+      syncPreviewFrame();
       await handleSimpleSave({ settings: next, forceSync: true });
     } catch {
       showNotice("Could not process logo image.", "danger");
@@ -539,12 +557,14 @@ export function AdminDashboard() {
     const next = { ...draftSettings, logoUrl: "" };
     setDraftSettings(next);
     updateSettings(next, true);
+    syncPreviewFrame();
     await handleSimpleSave({ settings: next, forceSync: true });
   };
 
   const handleSaveSettingsForm = async (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings(draftSettings, true);
+    syncPreviewFrame();
     await handleSimpleSave({ settings: draftSettings, forceSync: true });
   };
 
@@ -557,8 +577,9 @@ export function AdminDashboard() {
       },
     };
     setDraftSettings(next);
-    // Live preview immediately in browser
+    // Live preview immediately in browser + embedded site preview iframe
     updateSettings(next, true);
+    syncPreviewFrame();
   };
 
   // ==================== TEAM & ADMINS ====================
@@ -1682,7 +1703,7 @@ export function AdminDashboard() {
                   Fonepay QR code
                 </h2>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Converted to WebP automatically and synced cleanly.
+                  Shown to customers during checkout.
                 </p>
 
                 <div className="mt-4 flex flex-col items-center theme-inner bg-white p-4">
@@ -1717,7 +1738,7 @@ export function AdminDashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs text-[var(--text-secondary)]">
-                    Form destination (FormSubmit token or receiving Gmail)
+                    Order email
                   </label>
                   <input
                     type="text"
@@ -1728,17 +1749,17 @@ export function AdminDashboard() {
                         orderGmail: e.target.value,
                       })
                     }
-                    placeholder="58a0ed74d2c04505bd10c8e49ca386b1 or owner@gmail.com"
+                    placeholder="owner@gmail.com or FormSubmit ID"
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    To hand off the store to a new owner, enter their Gmail address (or FormSubmit random token after activation) and click Save.
+                    Main address where new orders are sent.
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs text-[var(--text-secondary)]">
-                    Optional CC emails (staff or partners)
+                    Additional emails (optional)
                   </label>
                   <input
                     type="text"
@@ -1753,8 +1774,7 @@ export function AdminDashboard() {
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Separate multiple emails with commas. Copies of every order
-                    and payment screenshot are sent to these addresses too.
+                    Extra addresses for order alerts, separated by commas.
                   </p>
                 </div>
 
@@ -1862,9 +1882,9 @@ export function AdminDashboard() {
           {activeSection === "appearance" && (
             <form
               onSubmit={handleSaveSettingsForm}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+              className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
             >
-              <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-6">
+              <div className="xl:col-span-6 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-6">
                 {/* Site Brand Name */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs text-[var(--text-secondary)]">
@@ -1877,6 +1897,7 @@ export function AdminDashboard() {
                       const next = { ...draftSettings, brandName: e.target.value };
                       setDraftSettings(next);
                       updateSettings(next, true);
+                      syncPreviewFrame();
                     }}
                     placeholder="KM TOPUP"
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
@@ -1897,7 +1918,7 @@ export function AdminDashboard() {
                           Site logo
                         </p>
                         <p className="text-xs text-[var(--text-muted)]">
-                          Replaces the icon in the navbar, mobile app, footer, and admin panel.
+                          Shown in the header, mobile app, and footer.
                         </p>
                       </div>
                     </div>
@@ -1931,34 +1952,45 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* 3 Selectable Homepages */}
+                {/* 5 Selectable Homepage Layouts */}
                 <div>
                   <h2 className="text-base font-medium text-[var(--text-primary)]">
                     Homepage layout
                   </h2>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    Switch between 2 desktop homepages or the full app interface
-                    without editing code.
+                    Choose how your desktop and mobile storefront is structured.
                   </p>
-                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {(
                       [
                         {
                           key: "classic",
                           label: "Classic Split",
-                          tag: "Desktop 1",
-                          desc: "Editorial hero + quick rate table + catalog",
+                          tag: "Desktop",
+                          desc: "Hero + quick top-up table + catalog",
                         },
                         {
                           key: "showcase",
                           label: "Game Store",
-                          tag: "Desktop 2",
-                          desc: "Storefront banner + search + 4-col grid",
+                          tag: "Desktop",
+                          desc: "Searchable banner + 4-column store grid",
+                        },
+                        {
+                          key: "catalog",
+                          label: "Catalog First",
+                          tag: "Desktop",
+                          desc: "Zero-hero store with sidebar categories",
+                        },
+                        {
+                          key: "minimal",
+                          label: "Minimal Bento",
+                          tag: "Desktop",
+                          desc: "Centered headline + bento stats + rows",
                         },
                         {
                           key: "app",
                           label: "App Interface",
-                          tag: "App layout",
+                          tag: "All screens",
                           desc: "Tabbed app shell with bottom navigation",
                         },
                       ] as {
@@ -2006,9 +2038,7 @@ export function AdminDashboard() {
                         App-like interface on mobile
                       </p>
                       <p className="text-[11px] text-[var(--text-muted)]">
-                        Automatically shows the bottom-tab app interface on
-                        phones even when Desktop uses Classic Split or Game
-                        Store.
+                        Uses the bottom-tab mobile app layout on phones.
                       </p>
                     </div>
                     <input
@@ -2022,29 +2052,48 @@ export function AdminDashboard() {
                   </label>
                 </div>
 
+                {/* 6 Curated Themes */}
                 <div>
                   <h2 className="text-base font-medium text-[var(--text-primary)]">
-                    Theme mode
+                    Theme
                   </h2>
-                  <div className="mt-3 grid grid-cols-3 gap-2.5">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {(
                       [
                         {
                           key: "dark",
-                          label: "Dark",
-                          desc: "Ink slate",
+                          label: "Obsidian",
+                          desc: "Ink dark",
                           swatch: "#0b0d14",
                         },
                         {
                           key: "midnight",
-                          label: "Night",
-                          desc: "True black",
+                          label: "Pure Night",
+                          desc: "OLED black",
                           swatch: "#040507",
                         },
                         {
+                          key: "slate",
+                          label: "Nordic Slate",
+                          desc: "Deep navy",
+                          swatch: "#0e1726",
+                        },
+                        {
+                          key: "carbon",
+                          label: "Warm Carbon",
+                          desc: "Charcoal",
+                          swatch: "#121110",
+                        },
+                        {
+                          key: "forest",
+                          label: "Deep Forest",
+                          desc: "Dark emerald",
+                          swatch: "#0a120f",
+                        },
+                        {
                           key: "light",
-                          label: "Light",
-                          desc: "Daylight",
+                          label: "Daylight",
+                          desc: "Crisp light",
                           swatch: "#f6f8fb",
                         },
                       ] as {
@@ -2203,39 +2252,88 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Live Preview Card */}
-              <div className="lg:col-span-5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 space-y-4">
-                <p className="text-xs text-[var(--text-muted)]">Live preview</p>
-                <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[var(--text-primary)]">
-                      {settings.brandName}
-                    </span>
-                    <span className="font-mono text-xs text-[var(--text-muted)]">
-                      NPR
-                    </span>
+              {/* Sticky Interactive Live Site Preview */}
+              <div className="xl:col-span-6 xl:sticky xl:top-20 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                      Live site preview
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Updates instantly as you change layout, theme, font, or logo.
+                    </p>
                   </div>
-                  <div className="mt-4 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3.5">
-                    <p className="text-base font-medium text-[var(--text-primary)]">
-                      520 Diamonds
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      5–10 mins delivery
-                    </p>
-                    <div className="mt-3 flex items-center justify-between pt-3 border-t border-[var(--border-hairline)]">
-                      <span className="font-mono text-base font-medium text-[var(--text-primary)] tabular-nums">
-                        NPR 720
-                      </span>
-                      <span className="inline-flex h-8 items-center theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white">
-                        Buy
-                      </span>
+
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setAppearancePreviewMode("desktop")}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
+                          appearancePreviewMode === "desktop"
+                            ? "bg-[var(--bg-raised)] text-[var(--text-primary)]"
+                            : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        <DesktopIcon size={13} />
+                        Desktop
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAppearancePreviewMode("mobile")}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
+                          appearancePreviewMode === "mobile"
+                            ? "bg-[var(--bg-raised)] text-[var(--text-primary)]"
+                            : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        <DeviceMobileIcon size={13} />
+                        Mobile
+                      </button>
                     </div>
+
+                    <a
+                      href="/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open live storefront in a new tab"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    >
+                      Open
+                      <ArrowSquareOutIcon size={12} />
+                    </a>
                   </div>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  Theme updates preview instantly across the storefront and sync
-                  automatically once per hour or when you close the site.
-                </p>
+
+                {appearancePreviewMode === "desktop" ? (
+                  <div className="relative w-full overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-deep)] h-[520px]">
+                    <iframe
+                      ref={previewIframeRef}
+                      src="/"
+                      title="Live desktop storefront preview"
+                      onLoad={syncPreviewFrame}
+                      style={{
+                        width: "200%",
+                        height: "1040px",
+                        transform: "scale(0.5)",
+                        transformOrigin: "top left",
+                      }}
+                      className="border-0 bg-[var(--bg-page)]"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex justify-center py-2">
+                    <div className="relative w-[320px] h-[580px] overflow-hidden rounded-[24px] border-2 border-[var(--border-strong)] bg-[var(--bg-deep)] shadow-xl">
+                      <iframe
+                        ref={previewIframeRef}
+                        src="/"
+                        title="Live mobile storefront preview"
+                        onLoad={syncPreviewFrame}
+                        className="h-full w-full border-0 bg-[var(--bg-page)]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </form>
           )}
