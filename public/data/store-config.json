@@ -1,6 +1,6 @@
 {
   "brandName": "KM TOPUP",
-  "fonepayQrUrl": "/images/fonepay-qr-placeholder.svg",
+  "fonepayQrUrl": "/images/fonepay-qr.webp",
   "fonepayMerchantName": "KM TOPUP",
   "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Player ID in remarks.",
   "phoneNumber": "+977 9888888888",
@@ -9,7 +9,7 @@
   "facebookUrl": "https://facebook.com",
   "youtubeUrl": "https://youtube.com",
   "supportHours": "7:00 AM – 11:00 PM NPT",
-  "orderGmail": "",
+  "orderGmail": "pujanjoci2@gmail.com",
   "optionalEmails": "",
   "theme": {
     "mode": "dark",
