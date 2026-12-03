@@ -21,14 +21,14 @@
     "formPreset": "mlbb"
   },
   {
-    "id": "subscriptions",
-    "name": "Subscriptions",
-    "formPreset": "subscription"
-  },
-  {
     "id": "valorant",
     "name": "Valorant",
     "formPreset": "auto"
+  },
+  {
+    "id": "subscriptions",
+    "name": "Subscriptions",
+    "formPreset": "subscription"
   },
   {
     "id": "other-games",
