@@ -6,15 +6,13 @@ import {
   CheckCircleIcon,
   CopyIcon,
   DownloadSimpleIcon,
-  EnvelopeSimpleIcon,
   ImageIcon,
-  SpinnerGapIcon,
   UploadSimpleIcon,
   WhatsappLogoIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { toast } from "@heroui/react";
-import { CircleCheckFill, CircleExclamationFill } from "@gravity-ui/icons";
+import { CircleCheckFill } from "@gravity-ui/icons";
 import { useStore } from "@/components/StoreProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
@@ -206,11 +204,11 @@ export function OrderModal({
     onOrderCreated(order);
 
     toast.success(`Order ${order.id} placed`, {
-      description: "Sending your payment screenshot in the background.",
+      description: "Save your tracking number to follow status updates.",
       indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
     });
 
-    // 2. Dispatch payment screenshot to FormSubmit in the background
+    // 2. Dispatch payment screenshot silently in the background
     void sendOrderScreenshotToGmail({
       recipientGmail: recipientSnapshot,
       optionalEmails: ccSnapshot,
@@ -227,21 +225,6 @@ export function OrderModal({
       screenshotFile: fileToSend,
     }).then((gmailResult) => {
       setOrderGmailDelivery(order.id, gmailResult.status);
-      if (gmailResult.ok) {
-        toast.success("Payment screenshot emailed", {
-          description: `Receipt for ${order.id} delivered for verification.`,
-          indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
-        });
-      } else {
-        toast.warning("Receipt email needs attention", {
-          description:
-            gmailResult.message ||
-            "Share your screenshot on WhatsApp for fastest verification.",
-          indicator: (
-            <CircleExclamationFill className="h-4 w-4 text-[#e5a93c]" />
-          ),
-        });
-      }
     });
   };
 
@@ -320,11 +303,8 @@ export function OrderModal({
                 Order submitted
               </h3>
               <p className="mt-2 text-sm text-[#a3a9b8]">
-                {createdOrder.gmailDeliveryStatus === "sent"
-                  ? "Your payment screenshot was sent directly to our Gmail for manual verification."
-                  : createdOrder.gmailDeliveryStatus === "sending"
-                  ? "Your tracking number is ready. We are emailing your payment screenshot in the background — you can close this window anytime."
-                  : "Your tracking number is ready. Share your screenshot on WhatsApp for fastest verification."}
+                Your order has been received for verification. Save your
+                tracking number below to check live status anytime.
               </p>
 
               <div className="mt-6 rounded-xl border border-[rgba(238,240,245,0.1)] bg-[#0b0d14] p-5">
@@ -369,16 +349,9 @@ export function OrderModal({
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#7a8296]">Receipt delivery</span>
-                  <p className="mt-0.5 flex items-center gap-1.5 font-medium text-[#eef0f5]">
-                    {createdOrder.gmailDeliveryStatus === "sending" && (
-                      <SpinnerGapIcon size={12} className="animate-spin text-[#60a5fa]" />
-                    )}
-                    {createdOrder.gmailDeliveryStatus === "sent"
-                      ? "Sent to Gmail"
-                      : createdOrder.gmailDeliveryStatus === "sending"
-                      ? "Sending in background..."
-                      : "Pending via WhatsApp"}
+                  <span className="text-[#7a8296]">Transaction ref</span>
+                  <p className="mt-0.5 font-mono font-medium text-[#eef0f5] truncate">
+                    {createdOrder.transactionRef}
                   </p>
                 </div>
               </div>
@@ -619,7 +592,7 @@ export function OrderModal({
                     htmlFor="payment-screenshot"
                     className="text-xs text-[#a3a9b8]"
                   >
-                    Payment screenshot (emailed directly to Gmail) *
+                    Payment screenshot *
                   </label>
                   <input
                     ref={fileInputRef}
@@ -642,10 +615,10 @@ export function OrderModal({
                           {screenshotFile.name}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4cc38a]">
-                          <EnvelopeSimpleIcon size={13} />
-                          Ready to email ·{" "}
+                          <CheckCircleIcon size={13} weight="fill" />
+                          Receipt attached ·{" "}
                           {Math.max(1, Math.round(screenshotFile.size / 1024))}{" "}
-                          KB JPG
+                          KB
                         </p>
                         <div className="mt-2 flex gap-2">
                           <button
@@ -683,12 +656,12 @@ export function OrderModal({
                       <div>
                         <p className="text-sm font-medium text-[#eef0f5]">
                           {processingImg
-                            ? "Converting screenshot to WebP..."
+                            ? "Processing screenshot..."
                             : "Attach payment screenshot"}
                         </p>
                         <p className="mt-0.5 text-xs text-[#7a8296]">
-                          Sent directly to admin Gmail and not stored on the
-                          site
+                          Upload a clear screenshot of your Fonepay payment
+                          receipt
                         </p>
                       </div>
                     </button>

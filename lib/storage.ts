@@ -249,12 +249,7 @@ export function createOrder(input: CreateOrderInput): {
   }
 
   const now = new Date().toISOString();
-  const receiptNote =
-    input.gmailDeliveryStatus === "sent"
-      ? "Order submitted. Payment screenshot emailed for verification."
-      : input.gmailDeliveryStatus === "sending"
-      ? "Order submitted. Sending payment screenshot to store email in background."
-      : "Order submitted. Forward screenshot on WhatsApp if email is not configured.";
+  const receiptNote = "Order received and awaiting manual verification.";
 
   const order: Order = {
     id,
@@ -362,18 +357,9 @@ export function updateOrderGmailDelivery(
   const target = orders.find((o) => o.id === orderId);
   if (!target) return null;
 
-  const updatedNote =
-    gmailDeliveryStatus === "sent"
-      ? "Order submitted. Payment screenshot emailed for verification."
-      : gmailDeliveryStatus === "failed" ||
-        gmailDeliveryStatus === "not_configured"
-      ? "Order submitted. Please also share your payment screenshot on WhatsApp for fastest verification."
-      : target.statusNote;
-
   const updated: Order = {
     ...target,
     gmailDeliveryStatus,
-    statusNote: target.status === "pending" ? updatedNote : target.statusNote,
     updatedAt: new Date().toISOString(),
   };
 

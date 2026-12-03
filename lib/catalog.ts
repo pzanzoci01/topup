@@ -131,7 +131,7 @@ export const SEED_ORDERS: Order[] = [
     statusHistory: [
       {
         status: "pending",
-        note: "Order submitted. Payment screenshot emailed to Gmail.",
+        note: "Order received and awaiting manual verification.",
         timestamp: minsAgo(6),
       },
     ],
@@ -152,7 +152,7 @@ export const SEED_ORDERS: Order[] = [
     screenshotFileName: "fonepay-receipt-3914.webp",
     gmailDeliveryStatus: "sent",
     status: "processing",
-    statusNote: "Payment approved via Gmail receipt. Crediting diamonds to UID.",
+    statusNote: "Payment verified. Crediting diamonds to UID.",
     createdAt: minsAgo(18),
     updatedAt: minsAgo(10),
     statusHistory: [
@@ -163,7 +163,7 @@ export const SEED_ORDERS: Order[] = [
       },
       {
         status: "processing",
-        note: "Payment approved via Gmail receipt. Crediting diamonds to UID.",
+        note: "Payment verified. Crediting diamonds to UID.",
         timestamp: minsAgo(10),
       },
     ],
@@ -195,7 +195,7 @@ export const SEED_ORDERS: Order[] = [
       },
       {
         status: "processing",
-        note: "Fonepay receipt verified in Gmail.",
+        note: "Fonepay payment verified.",
         timestamp: minsAgo(49),
       },
       {
