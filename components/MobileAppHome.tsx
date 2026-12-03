@@ -27,7 +27,6 @@ import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
   formatNpr,
   formatRelativeTime,
-  maskCustomerName,
 } from "@/lib/storage";
 import type { TopUpPackage } from "@/lib/types";
 
@@ -98,10 +97,15 @@ export function MobileAppHome({
     });
   }, [availablePackages, selectedCategory, search, categoryMap]);
 
-  const myLatestOrder = useMemo(() => {
-    if (myOrderIds.length === 0) return undefined;
-    return orders.find((o) => o.id === myOrderIds[0]);
-  }, [myOrderIds, orders]);
+  const myOrders = useMemo(
+    () =>
+      myOrderIds
+        .map((id) => orders.find((o) => o.id === id))
+        .filter((o): o is NonNullable<typeof o> => Boolean(o)),
+    [myOrderIds, orders]
+  );
+
+  const myLatestOrder = myOrders[0];
 
   const whatsappClean = settings.whatsappNumber.replace(/[^\d]/g, "");
   const phoneHref = `tel:${settings.phoneNumber.replace(/[^\d+]/g, "")}`;
@@ -277,48 +281,50 @@ export function MobileAppHome({
               compactMobile
             />
 
-            {/* Compact Recent Activity */}
-            <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                    Recent orders
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTab("track")}
-                  className="text-xs text-[var(--text-muted)]"
-                >
-                  Track
-                </button>
-              </div>
-              <div className="divide-y divide-[var(--border-hairline)]">
-                {orders.slice(0, 4).map((o) => (
+            {/* Your Orders (only shown for orders placed on this device) */}
+            {myOrders.length > 0 && (
+              <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
+                    <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                      Your orders
+                    </h2>
+                  </div>
                   <button
-                    key={o.id}
                     type="button"
-                    onClick={() => {
-                      onSelectOrderId(o.id);
-                      setTab("track");
-                    }}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                    onClick={() => setTab("track")}
+                    className="text-xs text-[var(--accent-ink)]"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                        {maskCustomerName(o.customerName)} · {o.packageName}
-                      </p>
-                      <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                        {formatNpr(o.amountNpr)} ·{" "}
-                        {formatRelativeTime(o.updatedAt, nowMs)}
-                      </p>
-                    </div>
-                    <StatusBadge status={o.status} compact />
+                    Track
                   </button>
-                ))}
+                </div>
+                <div className="divide-y divide-[var(--border-hairline)]">
+                  {myOrders.slice(0, 4).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectOrderId(o.id);
+                        setTab("track");
+                      }}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          {o.packageName}
+                        </p>
+                        <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {o.id} · {formatNpr(o.amountNpr)} ·{" "}
+                          {formatRelativeTime(o.updatedAt, nowMs)}
+                        </p>
+                      </div>
+                      <StatusBadge status={o.status} compact />
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
 

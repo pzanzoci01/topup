@@ -82,12 +82,6 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
             Track order
           </a>
           <a
-            href="#recent-orders"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
-          >
-            Recent orders
-          </a>
-          <a
             href="#support"
             className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
           >
@@ -206,7 +200,6 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
             {[
               { href: "#products", label: "Products" },
               { href: "#track", label: "Track order" },
-              { href: "#recent-orders", label: "Recent orders" },
               { href: "#support", label: "Support" },
             ].map((item) => (
               <a

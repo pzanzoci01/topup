@@ -26,7 +26,6 @@ import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
   formatNpr,
   formatRelativeTime,
-  maskCustomerName,
 } from "@/lib/storage";
 import type { Order, TopUpPackage } from "@/lib/types";
 
@@ -83,10 +82,15 @@ export function Storefront() {
     [availablePackages]
   );
 
-  const myLatestOrder: Order | undefined = useMemo(() => {
-    if (myOrderIds.length === 0) return undefined;
-    return orders.find((o) => o.id === myOrderIds[0]);
-  }, [myOrderIds, orders]);
+  const myOrders: Order[] = useMemo(
+    () =>
+      myOrderIds
+        .map((id) => orders.find((o) => o.id === id))
+        .filter((o): o is Order => Boolean(o)),
+    [myOrderIds, orders]
+  );
+
+  const myLatestOrder: Order | undefined = myOrders[0];
 
   const handleOrderCreated = (order: Order) => {
     setTrackedOrderId(order.id);
@@ -241,62 +245,63 @@ export function Storefront() {
                 onSelectOrderId={setTrackedOrderId}
               />
 
-              {/* Compact Recent Orders */}
-              <section id="recent-orders" className="scroll-mt-20 pb-12">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                  <div className="overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]">
-                    <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <span className="h-4 w-1 rounded-full bg-[var(--accent)]" />
-                        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.04em] text-[var(--text-primary)]">
-                          Recent Orders
-                        </h2>
+              {/* Your Recent Orders (only shown for orders placed on this device) */}
+              {myOrders.length > 0 && (
+                <section id="recent-orders" className="scroll-mt-20 pb-12">
+                  <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                    <div className="overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]">
+                      <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="h-4 w-1 rounded-full bg-[var(--accent)]" />
+                          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                            Your Orders
+                          </h2>
+                        </div>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          Saved on this device
+                        </span>
                       </div>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        Click to track
-                      </span>
-                    </div>
-                    <div className="divide-y divide-[var(--border-hairline)]">
-                      {orders.slice(0, 5).map((order) => (
-                        <button
-                          key={order.id}
-                          type="button"
-                          onClick={() => {
-                            setTrackedOrderId(order.id);
-                            document
-                              .getElementById("track")
-                              ?.scrollIntoView({ behavior: "smooth" });
-                          }}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-raised)]"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-medium text-[var(--text-primary)] truncate">
-                                {maskCustomerName(order.customerName)}
-                              </span>
-                              <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                                {order.id}
-                              </span>
+                      <div className="divide-y divide-[var(--border-hairline)]">
+                        {myOrders.slice(0, 5).map((order) => (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => {
+                              setTrackedOrderId(order.id);
+                              document
+                                .getElementById("track")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-raised)]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium text-[var(--text-primary)] truncate">
+                                  {order.packageName}
+                                </span>
+                                <span className="font-mono text-xs text-[var(--accent-ink)] tabular-nums">
+                                  {order.id}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                                <span className="font-mono font-medium text-[var(--price-accent)] tabular-nums">
+                                  {formatNpr(order.amountNpr)}
+                                </span>
+                              </p>
                             </div>
-                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                              {order.packageName} ·{" "}
-                              <span className="font-mono font-medium text-[var(--price-accent)] tabular-nums">
-                                {formatNpr(order.amountNpr)}
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
+                                {formatRelativeTime(order.updatedAt, nowMs)}
                               </span>
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
-                              {formatRelativeTime(order.updatedAt, nowMs)}
-                            </span>
-                            <StatusBadge status={order.status} compact />
-                          </div>
-                        </button>
-                      ))}
+                              <StatusBadge status={order.status} compact />
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              )}
             </>
           )}
 
@@ -562,64 +567,65 @@ export function Storefront() {
                 onSelectOrderId={setTrackedOrderId}
               />
 
-              {/* Recent Orders */}
-              <section id="recent-orders" className="scroll-mt-20 pb-16">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                  <div className="overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]">
-                    <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4 sm:px-6">
-                      <div className="flex items-center gap-2.5">
-                        <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
-                        <h2 className="text-base font-medium text-[var(--text-primary)]">
-                          Recent orders
-                        </h2>
+              {/* Your Orders (this device only) */}
+              {myOrders.length > 0 && (
+                <section id="recent-orders" className="scroll-mt-20 pb-16">
+                  <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                    <div className="overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]">
+                      <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4 sm:px-6">
+                        <div className="flex items-center gap-2.5">
+                          <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
+                          <h2 className="text-base font-medium text-[var(--text-primary)]">
+                            Your orders
+                          </h2>
+                        </div>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          Saved on this device
+                        </span>
                       </div>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        Select a row to track
-                      </span>
-                    </div>
 
-                    <div className="divide-y divide-[var(--border-hairline)]">
-                      {orders.slice(0, 6).map((order) => (
-                        <button
-                          key={order.id}
-                          type="button"
-                          onClick={() => {
-                            setTrackedOrderId(order.id);
-                            document
-                              .getElementById("track")
-                              ?.scrollIntoView({ behavior: "smooth" });
-                          }}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-3.5 sm:px-6 text-left transition-colors duration-150 hover:bg-[var(--bg-raised)]"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-medium text-[var(--text-primary)] truncate">
-                                {maskCustomerName(order.customerName)}
-                              </span>
-                              <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                                {order.id}
-                              </span>
+                      <div className="divide-y divide-[var(--border-hairline)]">
+                        {myOrders.slice(0, 6).map((order) => (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => {
+                              setTrackedOrderId(order.id);
+                              document
+                                .getElementById("track")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="flex w-full items-center justify-between gap-4 px-5 py-3.5 sm:px-6 text-left transition-colors duration-150 hover:bg-[var(--bg-raised)]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium text-[var(--text-primary)] truncate">
+                                  {order.packageName}
+                                </span>
+                                <span className="font-mono text-xs text-[var(--accent-ink)] tabular-nums">
+                                  {order.id}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                                <span className="font-mono tabular-nums">
+                                  {formatNpr(order.amountNpr)}
+                                </span>
+                              </p>
                             </div>
-                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                              {order.packageName} ·{" "}
-                              <span className="font-mono tabular-nums">
-                                {formatNpr(order.amountNpr)}
-                              </span>
-                            </p>
-                          </div>
 
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
-                              {formatRelativeTime(order.updatedAt, nowMs)}
-                            </span>
-                            <StatusBadge status={order.status} compact />
-                          </div>
-                        </button>
-                      ))}
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
+                                {formatRelativeTime(order.updatedAt, nowMs)}
+                              </span>
+                              <StatusBadge status={order.status} compact />
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              )}
             </>
           )}
 
@@ -759,56 +765,62 @@ export function Storefront() {
                 </div>
               </section>
 
-              {/* Side-by-Side Track Order + Live Recent Orders */}
-              <section className="py-10">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  <div className="lg:col-span-7 -my-16">
-                    <OrderTracker
-                      externalOrderId={trackedOrderId}
-                      onSelectOrderId={setTrackedOrderId}
-                    />
-                  </div>
+              {/* Track Order (+ Your Orders side panel only if this device placed orders) */}
+              {myOrders.length > 0 ? (
+                <section className="py-10">
+                  <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-7 -my-16">
+                      <OrderTracker
+                        externalOrderId={trackedOrderId}
+                        onSelectOrderId={setTrackedOrderId}
+                      />
+                    </div>
 
-                  <div
-                    id="recent-orders"
-                    className="lg:col-span-5 scroll-mt-20 overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]"
-                  >
-                    <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
-                        <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                          Recent orders
-                        </h2>
+                    <div
+                      id="recent-orders"
+                      className="lg:col-span-5 scroll-mt-20 overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]"
+                    >
+                      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
+                          <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                            Your orders
+                          </h2>
+                        </div>
+                        <span className="font-mono text-xs text-[var(--text-muted)]">
+                          This device
+                        </span>
                       </div>
-                      <span className="font-mono text-xs text-[var(--text-muted)]">
-                        Live
-                      </span>
-                    </div>
-                    <div className="divide-y divide-[var(--border-hairline)]">
-                      {orders.slice(0, 6).map((order) => (
-                        <button
-                          key={order.id}
-                          type="button"
-                          onClick={() => setTrackedOrderId(order.id)}
-                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[var(--bg-raised)]"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                              {maskCustomerName(order.customerName)} ·{" "}
-                              {order.packageName}
-                            </p>
-                            <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {formatNpr(order.amountNpr)} ·{" "}
-                              {formatRelativeTime(order.updatedAt, nowMs)}
-                            </p>
-                          </div>
-                          <StatusBadge status={order.status} compact />
-                        </button>
-                      ))}
+                      <div className="divide-y divide-[var(--border-hairline)]">
+                        {myOrders.slice(0, 6).map((order) => (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => setTrackedOrderId(order.id)}
+                            className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[var(--bg-raised)]"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                                {order.packageName}
+                              </p>
+                              <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                                {order.id} · {formatNpr(order.amountNpr)} ·{" "}
+                                {formatRelativeTime(order.updatedAt, nowMs)}
+                              </p>
+                            </div>
+                            <StatusBadge status={order.status} compact />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              ) : (
+                <OrderTracker
+                  externalOrderId={trackedOrderId}
+                  onSelectOrderId={setTrackedOrderId}
+                />
+              )}
             </>
           )}
 

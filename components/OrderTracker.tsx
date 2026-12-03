@@ -40,8 +40,12 @@ export function OrderTracker({
     }
   }
 
+  const myOrders: Order[] = myOrderIds
+    .map((id) => orders.find((o) => o.id === id))
+    .filter((o): o is Order => Boolean(o));
+
   const trackedOrder: Order | undefined = externalOrderId
-    ? orders.find(
+    ? myOrders.find(
         (o) => o.id.toLowerCase() === externalOrderId.trim().toLowerCase()
       )
     : undefined;
@@ -50,7 +54,7 @@ export function OrderTracker({
     e.preventDefault();
     const cleaned = inputValue.trim();
     if (!cleaned) return;
-    const match = orders.find(
+    const match = myOrders.find(
       (o) => o.id.toLowerCase() === cleaned.toLowerCase()
     );
     if (match) {
@@ -62,13 +66,7 @@ export function OrderTracker({
     }
   };
 
-  const quickOrders =
-    myOrderIds.length > 0
-      ? myOrderIds
-          .map((id) => orders.find((o) => o.id === id))
-          .filter((o): o is Order => Boolean(o))
-          .slice(0, 4)
-      : orders.slice(0, 3);
+  const quickOrders = myOrders.slice(0, 4);
 
   const stepIndex = trackedOrder
     ? trackedOrder.status === "pending"
@@ -130,7 +128,7 @@ export function OrderTracker({
           {quickOrders.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-xs text-[var(--text-muted)]">
-                {myOrderIds.length > 0 ? "Your orders:" : "Sample IDs:"}
+                Your orders:
               </span>
               {quickOrders.map((o) => (
                 <button
@@ -157,7 +155,7 @@ export function OrderTracker({
             <div className="mt-5 flex items-center gap-2.5 theme-inner border border-[#e5484d]/25 bg-[#e5484d]/10 p-3.5 text-sm text-[#e5484d] max-w-xl">
               <WarningCircleIcon size={18} className="shrink-0" />
               <span>
-                No order found for{" "}
+                No order found on this device for{" "}
                 <span className="font-mono">{notFoundQuery}</span>
               </span>
             </div>

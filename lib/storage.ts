@@ -192,7 +192,11 @@ export function getMyOrderIds(): string[] {
 }
 
 export function getNotifications(): CustomerNotification[] {
-  return readLocalJson<CustomerNotification[]>(KEYS.notifications, []);
+  const myIds = new Set(getMyOrderIds());
+  if (myIds.size === 0) return [];
+  return readLocalJson<CustomerNotification[]>(KEYS.notifications, []).filter(
+    (n) => myIds.has(n.orderId)
+  );
 }
 
 export function markAllNotificationsRead(): void {
@@ -351,7 +355,9 @@ export function updateOrderStatus(
     rejected: "Order rejected",
   };
 
-  pushNotification(orderId, status, titles[status], `${orderId}: ${finalNote}`);
+  if (getMyOrderIds().includes(orderId)) {
+    pushNotification(orderId, status, titles[status], `${orderId}: ${finalNote}`);
+  }
   return updated;
 }
 
