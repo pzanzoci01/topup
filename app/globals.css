@@ -19,8 +19,9 @@ html[data-theme="dark"] {
   --text-muted: #7a8296;
   --btn-primary-bg: #eef0f5;
   --btn-primary-text: #0b0d14;
-  --accent: #2563eb;
-  --accent-ink: #60a5fa;
+  --accent: #f59e0b;
+  --accent-ink: #fbbf24;
+  --price-accent: #f59e0b;
   --semantic-positive: #4cc38a;
   --semantic-negative: #e5484d;
   --semantic-warning: #e5a93c;
@@ -29,6 +30,31 @@ html[data-theme="dark"] {
   --radius-inner: 12px;
   --radius-control: 8px;
   /* HeroUI Toast & Surface alignment */
+  --background: var(--bg-page);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-primary);
+  --overlay: var(--bg-raised);
+  --overlay-foreground: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-strong);
+}
+
+html[data-theme="navy"] {
+  color-scheme: dark;
+  --bg-deep: #070a12;
+  --bg-page: #0b0f1c;
+  --bg-card: #13192c;
+  --bg-raised: #1b233c;
+  --border-hairline: rgba(248, 250, 252, 0.08);
+  --border-strong: rgba(248, 250, 252, 0.15);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --btn-primary-bg: #f59e0b;
+  --btn-primary-text: #070a12;
+  --accent-ink: #fbbf24;
+  --price-accent: #f59e0b;
   --background: var(--bg-page);
   --foreground: var(--text-primary);
   --surface: var(--bg-card);
@@ -149,6 +175,7 @@ html[data-theme="light"] {
   --btn-primary-bg: #0f172a;
   --btn-primary-text: #ffffff;
   --accent-ink: #1d4ed8;
+  --price-accent: #b45309;
   --semantic-positive: #16a34a;
   --semantic-negative: #dc2626;
   --semantic-warning: #d97706;

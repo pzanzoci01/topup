@@ -94,10 +94,11 @@ const SECTION_TITLES: Record<AdminSection, string> = {
 };
 
 const ACCENT_PRESETS = [
+  { name: "Amber Gold", hex: "#f59e0b" },
+  { name: "Orange", hex: "#f97316" },
   { name: "Cobalt", hex: "#2563eb" },
   { name: "Sky", hex: "#0284c7" },
   { name: "Emerald", hex: "#059669" },
-  { name: "Amber", hex: "#d97706" },
   { name: "Crimson", hex: "#dc2626" },
   { name: "Slate", hex: "#475569" },
 ];
@@ -1964,6 +1965,12 @@ export function AdminDashboard() {
                     {(
                       [
                         {
+                          key: "topup-grid",
+                          label: "Top-Up Grid",
+                          tag: "Featured",
+                          desc: "Category shelves + dense game & subscription tiles",
+                        },
+                        {
                           key: "classic",
                           label: "Classic Split",
                           tag: "Desktop",
@@ -2001,7 +2008,7 @@ export function AdminDashboard() {
                       }[]
                     ).map((hp) => {
                       const active =
-                        (draftSettings.theme.homepageLayout || "classic") ===
+                        (draftSettings.theme.homepageLayout || "topup-grid") ===
                         hp.key;
                       return (
                         <button
@@ -2060,6 +2067,12 @@ export function AdminDashboard() {
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {(
                       [
+                        {
+                          key: "navy",
+                          label: "Navy Gold",
+                          desc: "Gaming navy",
+                          swatch: "#0b0f1c",
+                        },
                         {
                           key: "dark",
                           label: "Obsidian",

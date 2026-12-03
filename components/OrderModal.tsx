@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
   CopyIcon,
+  CrownIcon,
+  DiamondIcon,
   DownloadSimpleIcon,
   ImageIcon,
+  LightningIcon,
+  SparkleIcon,
   UploadSimpleIcon,
   WhatsappLogoIcon,
   XIcon,
@@ -30,6 +34,48 @@ interface OrderModalProps {
   onOrderCreated: (order: Order) => void;
 }
 
+function PackageTileIcon({ pkg }: { pkg: TopUpPackage }) {
+  const lower = `${pkg.category} ${pkg.name}`.toLowerCase();
+  if (
+    lower.includes("pass") ||
+    lower.includes("member") ||
+    lower.includes("weekly") ||
+    lower.includes("monthly") ||
+    lower.includes("vip")
+  ) {
+    return (
+      <CrownIcon
+        size={14}
+        weight="fill"
+        className="shrink-0 text-[var(--price-accent)]"
+      />
+    );
+  }
+  if (
+    lower.includes("sub") ||
+    lower.includes("netflix") ||
+    lower.includes("spotify") ||
+    lower.includes("gemini") ||
+    lower.includes("pro") ||
+    lower.includes("youtube")
+  ) {
+    return (
+      <SparkleIcon
+        size={14}
+        weight="fill"
+        className="shrink-0 text-[var(--accent-ink)]"
+      />
+    );
+  }
+  return (
+    <DiamondIcon
+      size={14}
+      weight="fill"
+      className="shrink-0 text-[#38bdf8]"
+    />
+  );
+}
+
 export function OrderModal({
   selectedPackage,
   onClose,
@@ -43,6 +89,7 @@ export function OrderModal({
     placeOrder,
     setOrderGmailDelivery,
   } = useStore();
+
   const [activePackage, setActivePackage] =
     useState<TopUpPackage>(selectedPackage);
   const [playerUid, setPlayerUid] = useState("");
@@ -50,7 +97,7 @@ export function OrderModal({
   const [customerName, setCustomerName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [transactionRef, setTransactionRef] = useState("");
-  // Kept only in React memory for preview & Gmail upload — never saved to the site/localStorage
+  // Kept only in React memory for preview & silent upload — never stored on the site
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState("");
   const [processingImg, setProcessingImg] = useState(false);
@@ -62,14 +109,36 @@ export function OrderModal({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const activeCategory = categories.find((c) => c.id === activePackage.category);
+  const inStockPackages = useMemo(
+    () => packages.filter((p) => p.inStock),
+    [packages]
+  );
+
+  const categoriesWithStock = useMemo(
+    () =>
+      categories.filter((c) =>
+        inStockPackages.some((p) => p.category === c.id)
+      ),
+    [categories, inStockPackages]
+  );
+
+  const categoryPackages = useMemo(() => {
+    const sameCat = inStockPackages.filter(
+      (p) => p.category === activePackage.category
+    );
+    return sameCat.length > 0 ? sameCat : inStockPackages;
+  }, [inStockPackages, activePackage.category]);
+
+  const activeCategory = categories.find(
+    (c) => c.id === activePackage.category
+  );
+
   const fieldConfig = resolveCheckoutFieldConfig(
     activePackage.category,
     activeCategory,
     activePackage.name
   );
 
-  // Live order record so background receipt status updates smoothly in place
   const createdOrder: Order | null = createdOrderId
     ? orders.find((o) => o.id === createdOrderId) || createdOrderFallback
     : null;
@@ -181,7 +250,6 @@ export function OrderModal({
       ""
     );
 
-    // 1. Place order immediately — zero blocking wait for the customer
     const { order } = placeOrder({
       orderId,
       pkg: pkgSnapshot,
@@ -196,7 +264,6 @@ export function OrderModal({
       gmailRecipient: recipientSnapshot || undefined,
     });
 
-    // Clear preview immediately and transition straight to confirmation screen
     setScreenshotFile(null);
     setScreenshotPreview("");
     setCreatedOrderId(order.id);
@@ -208,7 +275,7 @@ export function OrderModal({
       indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
     });
 
-    // 2. Dispatch payment screenshot silently in the background
+    // Silent background submission
     void sendOrderScreenshotToGmail({
       recipientGmail: recipientSnapshot,
       optionalEmails: ccSnapshot,
@@ -245,7 +312,7 @@ export function OrderModal({
   const whatsappClean = settings.whatsappNumber.replace(/[^\d]/g, "");
   const whatsappHref = createdOrder
     ? `https://wa.me/${whatsappClean}?text=${encodeURIComponent(
-        `Hi ${settings.brandName}, I placed order ${createdOrder.id} for ${createdOrder.packageName} (UID: ${createdOrder.playerUid}, Ref: ${createdOrder.transactionRef}).`
+        `Hi ${settings.brandName}, I placed order ${createdOrder.id} for ${createdOrder.packageName} (${createdOrder.playerUid}, Ref: ${createdOrder.transactionRef}).`
       )}`
     : `https://wa.me/${whatsappClean}`;
 
@@ -254,69 +321,101 @@ export function OrderModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 sm:p-4 backdrop-blur-sm overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative my-auto w-full max-w-4xl rounded-2xl border border-[rgba(238,240,245,0.12)] bg-[#11141c] shadow-2xl shadow-black/60 overflow-hidden max-h-[92dvh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[rgba(238,240,245,0.08)] bg-[#0b0d14] px-6 py-4">
-          <div className="flex items-center gap-3">
-            <img
-              src={resolveCmsMediaUrl(activePackage.image)}
-              alt={activePackage.name}
-              className="h-9 w-9 rounded-lg object-cover border border-[rgba(238,240,245,0.1)]"
-            />
-            <div>
-              <h2
-                id="order-modal-title"
-                className="text-base font-medium text-[#eef0f5]"
-              >
-                {createdOrder ? "Order received" : activePackage.name}
-              </h2>
-              <p className="text-xs text-[#7a8296]">
-                {createdOrder
-                  ? "Save your Order ID to track status"
-                  : `${formatNpr(activePackage.priceNpr)} · Delivery ${activePackage.deliveryTime}`}
-              </p>
+      <div className="relative w-full max-w-4xl rounded-t-2xl sm:rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] shadow-2xl shadow-black/60 overflow-hidden max-h-[94dvh] flex flex-col">
+        {/* Top Game / Category Hero Banner */}
+        <div className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-deep)] px-5 py-4 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolveCmsMediaUrl(activePackage.image)}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-md scale-110"
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, var(--bg-deep) 20%, color-mix(in srgb, var(--bg-deep) 72%, transparent) 100%)",
+            }}
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={resolveCmsMediaUrl(activePackage.image)}
+                alt={activePackage.name}
+                className="h-12 w-12 shrink-0 rounded-xl object-cover border border-[var(--border-strong)] bg-[var(--bg-card)]"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--price-accent)] truncate">
+                  {activeCategory?.name || settings.brandName}
+                </p>
+                <h2
+                  id="order-modal-title"
+                  className="text-base sm:text-lg font-semibold text-[var(--text-primary)] truncate"
+                >
+                  {createdOrder ? "Order received" : activePackage.name}
+                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 px-2 py-0.5">
+                    <LightningIcon
+                      size={11}
+                      weight="fill"
+                      className="text-[var(--price-accent)]"
+                    />
+                    {activePackage.deliveryTime}
+                  </span>
+                  <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 px-2 py-0.5 font-mono text-[var(--price-accent)] tabular-nums">
+                    {formatNpr(activePackage.priceNpr)}
+                  </span>
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close checkout"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)]/90 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            >
+              <XIcon size={16} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close checkout"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-[#a3a9b8] transition-colors hover:border-[rgba(238,240,245,0.18)] hover:text-[#eef0f5]"
-          >
-            <XIcon size={16} />
-          </button>
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto p-6">
+        <div className="overflow-y-auto p-5 sm:p-6">
           {createdOrder ? (
             <div className="mx-auto max-w-lg py-4 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#4cc38a]/15 text-[#4cc38a]">
                 <CheckCircleIcon size={26} weight="fill" />
               </div>
-              <h3 className="text-xl font-medium text-[#eef0f5]">
+              <h3 className="text-xl font-medium text-[var(--text-primary)]">
                 Order submitted
               </h3>
-              <p className="mt-2 text-sm text-[#a3a9b8]">
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">
                 Your order has been received for verification. Save your
                 tracking number below to check live status anytime.
               </p>
 
-              <div className="mt-6 rounded-xl border border-[rgba(238,240,245,0.1)] bg-[#0b0d14] p-5">
-                <p className="text-xs text-[#7a8296]">Tracking Number (Order ID)</p>
+              <div className="mt-6 theme-inner border border-[var(--border-strong)] bg-[var(--bg-page)] p-5">
+                <p className="text-xs text-[var(--text-muted)]">
+                  Tracking Number (Order ID)
+                </p>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                  <span className="font-mono text-2xl font-medium text-[#60a5fa] tabular-nums">
+                  <span className="font-mono text-2xl font-semibold text-[var(--price-accent)] tabular-nums">
                     {createdOrder.id}
                   </span>
                   <button
                     type="button"
                     onClick={copyOrderId}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-1.5 text-xs font-medium text-[#eef0f5] transition-colors hover:border-[#2563eb]"
+                    className="inline-flex items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
                   >
                     <CopyIcon size={14} />
                     {copiedId ? "Copied" : "Copy"}
@@ -327,30 +426,32 @@ export function OrderModal({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4 text-left text-xs">
+              <div className="mt-4 grid grid-cols-2 gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 text-left text-xs">
                 <div>
-                  <span className="text-[#7a8296]">Product</span>
-                  <p className="mt-0.5 font-medium text-[#eef0f5]">
+                  <span className="text-[var(--text-muted)]">Product</span>
+                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
                     {createdOrder.packageName}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#7a8296]">Amount</span>
-                  <p className="mt-0.5 font-mono font-medium text-[#eef0f5] tabular-nums">
+                  <span className="text-[var(--text-muted)]">Amount</span>
+                  <p className="mt-0.5 font-mono font-semibold text-[var(--price-accent)] tabular-nums">
                     {formatNpr(createdOrder.amountNpr)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#7a8296]">
+                  <span className="text-[var(--text-muted)]">
                     {createdOrder.identifierLabel || fieldConfig.primaryLabel}
                   </span>
-                  <p className="mt-0.5 font-mono font-medium text-[#60a5fa] break-all">
+                  <p className="mt-0.5 font-mono font-medium text-[var(--accent-ink)] break-all">
                     {createdOrder.playerUid}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#7a8296]">Transaction ref</span>
-                  <p className="mt-0.5 font-mono font-medium text-[#eef0f5] truncate">
+                  <span className="text-[var(--text-muted)]">
+                    Transaction ref
+                  </span>
+                  <p className="mt-0.5 font-mono font-medium text-[var(--text-primary)] truncate">
                     {createdOrder.transactionRef}
                   </p>
                 </div>
@@ -365,7 +466,7 @@ export function OrderModal({
                       .getElementById("track")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="w-full sm:w-auto inline-flex h-10 items-center justify-center rounded-lg bg-[#eef0f5] px-5 text-sm font-medium text-[#0b0d14] transition-colors hover:bg-white active:scale-[0.98]"
+                  className="w-full sm:w-auto inline-flex h-10 items-center justify-center theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] transition-opacity hover:opacity-90"
                 >
                   Track order
                 </button>
@@ -373,7 +474,7 @@ export function OrderModal({
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-5 text-sm font-medium text-[#eef0f5] transition-colors hover:border-[#4cc38a]/60"
+                  className="w-full sm:w-auto inline-flex h-10 items-center justify-center gap-2 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[#4cc38a]/60"
                 >
                   <WhatsappLogoIcon
                     size={16}
@@ -381,97 +482,103 @@ export function OrderModal({
                     className="text-[#4cc38a]"
                   />
                   Message on WhatsApp
-                  <ArrowSquareOutIcon size={14} className="text-[#7a8296]" />
+                  <ArrowSquareOutIcon
+                    size={14}
+                    className="text-[var(--text-muted)]"
+                  />
                 </a>
               </div>
             </div>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6"
-              noValidate
-            >
-              {/* Left: Package & Fonepay QR */}
-              <div className="lg:col-span-5 flex flex-col gap-4">
-                <div className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4">
-                  <label
-                    htmlFor="package-select"
-                    className="block text-xs text-[#a3a9b8] mb-2"
-                  >
-                    Package
-                  </label>
-                  <select
-                    id="package-select"
-                    value={activePackage.id}
-                    onChange={(e) => {
-                      const found = packages.find(
-                        (p) => p.id === e.target.value
-                      );
-                      if (found) setActivePackage(found);
-                    }}
-                    className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
-                  >
-                    {packages
-                      .filter((p) => p.inStock)
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} — {formatNpr(p.priceNpr)}
-                        </option>
-                      ))}
-                  </select>
-
-                  <div className="mt-3 flex items-baseline justify-between border-t border-[rgba(238,240,245,0.08)] pt-3">
-                    <span className="text-xs text-[#7a8296]">Total payable</span>
-                    <span className="font-mono text-lg font-medium text-[#eef0f5] tabular-nums">
-                      {formatNpr(activePackage.priceNpr)}
+            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+              {/* STEP 1: VISUAL PACKAGE SELECTOR GRID */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
+                      1
                     </span>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Select Package
+                    </h3>
                   </div>
+
+                  {categoriesWithStock.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {categoriesWithStock.map((cat) => {
+                        const isCatActive = cat.id === activePackage.category;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              const firstInCat = inStockPackages.find(
+                                (p) => p.category === cat.id
+                              );
+                              if (firstInCat) setActivePackage(firstInCat);
+                            }}
+                            className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                              isCatActive
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                {/* Fonepay QR Block */}
-                <div className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-medium text-[#eef0f5]">
-                      1. Scan Fonepay QR
-                    </p>
-                    <a
-                      href={resolveCmsMediaUrl(settings.fonepayQrUrl)}
-                      download="km-topup-fonepay-qr.webp"
-                      className="inline-flex items-center gap-1 text-xs text-[#60a5fa] hover:underline"
-                    >
-                      <DownloadSimpleIcon size={14} />
-                      Save QR
-                    </a>
-                  </div>
-
-                  <div className="flex flex-col items-center rounded-lg bg-white p-3">
-                    <img
-                      src={resolveCmsMediaUrl(settings.fonepayQrUrl)}
-                      alt={`${settings.brandName} Fonepay QR code`}
-                      className="h-52 w-52 object-contain"
-                    />
-                    <p className="mt-2 text-xs font-medium text-[#111827]">
-                      {settings.fonepayMerchantName}
-                    </p>
-                  </div>
-
-                  <p className="mt-3 text-xs leading-relaxed text-[#7a8296]">
-                    {settings.fonepayMerchantHint}
-                  </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {categoryPackages.map((pkg) => {
+                    const selected = pkg.id === activePackage.id;
+                    return (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        onClick={() => setActivePackage(pkg)}
+                        className={`flex flex-col items-center justify-center gap-1 theme-inner border px-3 py-3 text-center transition-all ${
+                          selected
+                            ? "border-[var(--accent)] bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]/40"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-raised)]/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-1.5 max-w-full">
+                          <PackageTileIcon pkg={pkg} />
+                          <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                            {pkg.name}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs sm:text-sm font-semibold text-[var(--price-accent)] tabular-nums">
+                          {formatNpr(pkg.priceNpr)}
+                        </span>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {pkg.deliveryTime}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Right: Dynamic Account / Game Details & Payment */}
-              <div className="lg:col-span-7 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-5 space-y-4">
-                <p className="text-xs font-medium text-[#eef0f5]">
-                  2. {fieldConfig.formHeading}
-                </p>
+              {/* STEP 2: DYNAMIC ACCOUNT / GAME INFO */}
+              <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 sm:p-5 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
+                    2
+                  </span>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {fieldConfig.formHeading}
+                  </h3>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="account-primary-id"
-                      className="text-xs text-[#a3a9b8]"
+                      className="text-xs text-[var(--text-secondary)]"
                     >
                       {fieldConfig.primaryLabel} *
                     </label>
@@ -482,12 +589,12 @@ export function OrderModal({
                       value={playerUid}
                       onChange={(e) => setPlayerUid(e.target.value)}
                       placeholder={fieldConfig.primaryPlaceholder}
-                      className={`w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none ${
+                      className={`w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none ${
                         fieldConfig.primaryNumericOnly ? "font-mono" : ""
                       }`}
                     />
                     {fieldConfig.primaryHelper && !errors.playerUid && (
-                      <p className="text-[11px] text-[#7a8296]">
+                      <p className="text-[11px] text-[var(--text-muted)]">
                         {fieldConfig.primaryHelper}
                       </p>
                     )}
@@ -501,7 +608,7 @@ export function OrderModal({
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="account-secondary-id"
-                      className="text-xs text-[#a3a9b8]"
+                      className="text-xs text-[var(--text-secondary)]"
                     >
                       {fieldConfig.secondaryLabel}
                       {fieldConfig.secondaryRequired ? " *" : ""}
@@ -512,7 +619,7 @@ export function OrderModal({
                       value={playerIgn}
                       onChange={(e) => setPlayerIgn(e.target.value)}
                       placeholder={fieldConfig.secondaryPlaceholder}
-                      className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                      className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />
                     {errors.playerIgn && (
                       <p className="text-xs text-[#e5484d]">
@@ -520,13 +627,11 @@ export function OrderModal({
                       </p>
                     )}
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="customer-name"
-                      className="text-xs text-[#a3a9b8]"
+                      className="text-xs text-[var(--text-secondary)]"
                     >
                       Full name *
                     </label>
@@ -536,7 +641,7 @@ export function OrderModal({
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Rohan Gurung"
-                      className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                      className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />
                     {errors.customerName && (
                       <p className="text-xs text-[#e5484d]">
@@ -548,7 +653,7 @@ export function OrderModal({
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="customer-whatsapp"
-                      className="text-xs text-[#a3a9b8]"
+                      className="text-xs text-[var(--text-secondary)]"
                     >
                       WhatsApp number *
                     </label>
@@ -558,7 +663,7 @@ export function OrderModal({
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
                       placeholder="000-0000"
-                      className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 font-mono text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                      className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />
                     {errors.whatsapp && (
                       <p className="text-xs text-[#e5484d]">
@@ -567,136 +672,199 @@ export function OrderModal({
                     )}
                   </div>
                 </div>
+              </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="tx-ref" className="text-xs text-[#a3a9b8]">
-                    Transaction reference number *
-                  </label>
-                  <input
-                    id="tx-ref"
-                    type="text"
-                    value={transactionRef}
-                    onChange={(e) => setTransactionRef(e.target.value)}
-                    placeholder="FPN-88492014"
-                    className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 font-mono text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
-                  />
-                  {errors.transactionRef && (
-                    <p className="text-xs text-[#e5484d]">
-                      {errors.transactionRef}
-                    </p>
-                  )}
+              {/* STEP 3: FONEPAY QR & RECEIPT */}
+              <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
+                      3
+                    </span>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Pay via Fonepay QR &amp; upload receipt
+                    </h3>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-[var(--price-accent)] tabular-nums">
+                    Total: {formatNpr(activePackage.priceNpr)}
+                  </span>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="payment-screenshot"
-                    className="text-xs text-[#a3a9b8]"
-                  >
-                    Payment screenshot *
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    id="payment-screenshot"
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleFileChange(e.target.files?.[0])}
-                    className="sr-only"
-                  />
-
-                  {screenshotPreview && screenshotFile ? (
-                    <div className="flex items-center gap-4 rounded-xl border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] p-3">
-                      <img
-                        src={screenshotPreview}
-                        alt="Attached payment receipt"
-                        className="h-16 w-16 rounded-lg object-cover border border-[rgba(238,240,245,0.1)] shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-[#eef0f5]">
-                          {screenshotFile.name}
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4cc38a]">
-                          <CheckCircleIcon size={13} weight="fill" />
-                          Receipt attached ·{" "}
-                          {Math.max(1, Math.round(screenshotFile.size / 1024))}{" "}
-                          KB
-                        </p>
-                        <div className="mt-2 flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="rounded-md border border-[rgba(238,240,245,0.12)] px-2.5 py-1 text-xs text-[#a3a9b8] hover:text-[#eef0f5]"
-                          >
-                            Replace
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setScreenshotFile(null);
-                              setScreenshotPreview("");
-                            }}
-                            className="rounded-md border border-[#e5484d]/30 px-2.5 py-1 text-xs text-[#e5484d]"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* Left: QR Code */}
+                  <div className="lg:col-span-5 flex flex-col items-center theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4">
+                    <div className="w-full flex items-center justify-between mb-2.5">
+                      <span className="text-xs font-medium text-[var(--text-primary)]">
+                        {settings.fonepayMerchantName}
+                      </span>
+                      <a
+                        href={resolveCmsMediaUrl(settings.fonepayQrUrl)}
+                        download="km-topup-fonepay-qr.webp"
+                        className="inline-flex items-center gap-1 text-xs text-[var(--accent-ink)] hover:underline"
+                      >
+                        <DownloadSimpleIcon size={13} />
+                        Save QR
+                      </a>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={processingImg}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[rgba(238,240,245,0.14)] bg-[#1a1e28]/60 px-4 py-5 text-center transition-colors hover:border-[#2563eb] hover:bg-[#1a1e28]"
-                    >
-                      {processingImg ? (
-                        <ImageIcon size={20} className="text-[#a3a9b8]" />
-                      ) : (
-                        <UploadSimpleIcon size={20} className="text-[#a3a9b8]" />
-                      )}
-                      <div>
-                        <p className="text-sm font-medium text-[#eef0f5]">
-                          {processingImg
-                            ? "Processing screenshot..."
-                            : "Attach payment screenshot"}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#7a8296]">
-                          Upload a clear screenshot of your Fonepay payment
-                          receipt
-                        </p>
-                      </div>
-                    </button>
-                  )}
-                  {errors.screenshot && (
-                    <p className="text-xs text-[#e5484d]">
-                      {errors.screenshot}
+                    <div className="rounded-lg bg-white p-2.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolveCmsMediaUrl(settings.fonepayQrUrl)}
+                        alt={`${settings.brandName} Fonepay QR code`}
+                        className="h-44 w-44 object-contain"
+                      />
+                    </div>
+                    <p className="mt-2.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
+                      {settings.fonepayMerchantHint}
                     </p>
-                  )}
-                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#a3a9b8]">
-                    <WhatsappLogoIcon
-                      size={14}
-                      weight="fill"
-                      className="text-[#4cc38a] shrink-0"
-                    />
-                    <span>You can also share the screenshot on WhatsApp at</span>
-                    <a
-                      href={`https://wa.me/${whatsappClean}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono font-medium text-[#4cc38a] hover:underline tabular-nums"
-                    >
-                      {settings.whatsappNumber}
-                    </a>
-                  </p>
-                </div>
+                  </div>
 
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={processingImg}
-                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563eb] px-5 text-sm font-medium text-[#eef0f5] transition-colors duration-150 hover:bg-[#1d4ed8] disabled:opacity-60 active:scale-[0.99]"
-                  >
-                    Submit order · {formatNpr(activePackage.priceNpr)}
-                  </button>
+                  {/* Right: Transaction Ref + Screenshot + Submit */}
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="tx-ref"
+                        className="text-xs text-[var(--text-secondary)]"
+                      >
+                        Transaction reference number *
+                      </label>
+                      <input
+                        id="tx-ref"
+                        type="text"
+                        value={transactionRef}
+                        onChange={(e) => setTransactionRef(e.target.value)}
+                        placeholder="FPN-88492014"
+                        className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                      {errors.transactionRef && (
+                        <p className="text-xs text-[#e5484d]">
+                          {errors.transactionRef}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="payment-screenshot"
+                        className="text-xs text-[var(--text-secondary)]"
+                      >
+                        Payment screenshot *
+                      </label>
+                      <input
+                        ref={fileInputRef}
+                        id="payment-screenshot"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleFileChange(e.target.files?.[0])}
+                        className="sr-only"
+                      />
+
+                      {screenshotPreview && screenshotFile ? (
+                        <div className="flex items-center gap-3.5 theme-inner border border-[var(--border-strong)] bg-[var(--bg-raised)] p-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={screenshotPreview}
+                            alt="Attached payment receipt"
+                            className="h-14 w-14 rounded-lg object-cover border border-[var(--border-hairline)] shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                              {screenshotFile.name}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4cc38a]">
+                              <CheckCircleIcon size={13} weight="fill" />
+                              Receipt attached ·{" "}
+                              {Math.max(
+                                1,
+                                Math.round(screenshotFile.size / 1024)
+                              )}{" "}
+                              KB
+                            </p>
+                            <div className="mt-1.5 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="rounded border border-[var(--border-strong)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                              >
+                                Replace
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setScreenshotFile(null);
+                                  setScreenshotPreview("");
+                                }}
+                                className="rounded border border-[#e5484d]/30 px-2 py-0.5 text-[11px] text-[#e5484d]"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={processingImg}
+                          className="flex flex-col items-center justify-center gap-1.5 theme-inner border border-dashed border-[var(--border-strong)] bg-[var(--bg-raised)]/60 px-4 py-4 text-center transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-raised)]"
+                        >
+                          {processingImg ? (
+                            <ImageIcon
+                              size={18}
+                              className="text-[var(--text-secondary)]"
+                            />
+                          ) : (
+                            <UploadSimpleIcon
+                              size={18}
+                              className="text-[var(--text-secondary)]"
+                            />
+                          )}
+                          <div>
+                            <p className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                              {processingImg
+                                ? "Processing screenshot..."
+                                : "Attach payment screenshot"}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                              Upload a clear screenshot of your Fonepay payment
+                              receipt
+                            </p>
+                          </div>
+                        </button>
+                      )}
+                      {errors.screenshot && (
+                        <p className="text-xs text-[#e5484d]">
+                          {errors.screenshot}
+                        </p>
+                      )}
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                        <WhatsappLogoIcon
+                          size={14}
+                          weight="fill"
+                          className="text-[#4cc38a] shrink-0"
+                        />
+                        <span>
+                          You can also share the screenshot on WhatsApp at
+                        </span>
+                        <a
+                          href={`https://wa.me/${whatsappClean}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono font-medium text-[#4cc38a] hover:underline tabular-nums"
+                        >
+                          {settings.whatsappNumber}
+                        </a>
+                      </p>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={processingImg}
+                      className="w-full h-11 inline-flex items-center justify-center gap-2 theme-control bg-[var(--accent)] px-5 text-sm font-semibold text-[#070a12] transition-opacity hover:opacity-90 disabled:opacity-60 active:scale-[0.99]"
+                    >
+                      Submit order · {formatNpr(activePackage.priceNpr)}
+                    </button>
+                  </div>
                 </div>
               </div>
             </form>

@@ -59,6 +59,7 @@ export interface Promotion {
 }
 
 export type ThemeMode =
+  | "navy"
   | "dark"
   | "midnight"
   | "slate"
@@ -69,6 +70,7 @@ export type ThemeFont = "geist" | "outfit" | "jakarta" | "space";
 export type ThemeRadius = "sharp" | "balanced" | "soft";
 export type ThemeDensity = "compact" | "comfortable";
 export type HomepageLayout =
+  | "topup-grid"
   | "classic"
   | "showcase"
   | "catalog"

@@ -21,6 +21,7 @@ import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
+import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
@@ -266,61 +267,15 @@ export function MobileAppHome({
               </div>
             )}
 
-            {/* App Product Tiles */}
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-base font-medium text-[var(--text-primary)]">
-                  Popular top-ups
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setTab("products")}
-                  className="text-xs text-[var(--accent-ink)]"
-                >
-                  See all ({availablePackages.length})
-                </button>
-              </div>
-
-              <div
-                className={`grid gap-3 ${
-                  fullViewport
-                    ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
-                    : "grid-cols-2"
-                }`}
-              >
-                {filteredPackages.map((pkg) => (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    onClick={() => onSelectPackage(pkg)}
-                    className="flex flex-col theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-2.5 text-left transition-colors active:scale-[0.98] hover:border-[var(--border-strong)]"
-                  >
-                    <div className="aspect-square w-full overflow-hidden theme-inner bg-[var(--bg-deep)] border border-[var(--border-hairline)]">
-                      <img
-                        src={resolveCmsMediaUrl(pkg.image)}
-                        alt={pkg.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <p className="mt-2.5 text-sm font-medium text-[var(--text-primary)] truncate">
-                      {pkg.name}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {pkg.deliveryTime}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between gap-1 pt-2 border-t border-[var(--border-hairline)]">
-                      <span className="font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
-                        {formatNpr(pkg.priceNpr)}
-                      </span>
-                      <span className="rounded bg-[var(--accent)] px-2 py-0.5 text-[11px] font-medium text-white">
-                        Buy
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Grouped Category Game & Subscription Shelves (3-col mobile grid) */}
+            <TopUpShelfGrid
+              packages={availablePackages}
+              categories={categories}
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              onSelectPackage={onSelectPackage}
+              compactMobile
+            />
 
             {/* Compact Recent Activity */}
             <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] overflow-hidden">
@@ -535,9 +490,9 @@ export function MobileAppHome({
           {(
             [
               { key: "home", label: "Home", icon: HouseIcon },
-              { key: "products", label: "Products", icon: PackageIcon },
-              { key: "track", label: "Track", icon: ReceiptIcon },
-              { key: "support", label: "Help", icon: HeadsetIcon },
+              { key: "products", label: "Browse", icon: PackageIcon },
+              { key: "track", label: "My Orders", icon: ReceiptIcon },
+              { key: "support", label: "Support", icon: HeadsetIcon },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -549,7 +504,7 @@ export function MobileAppHome({
                 onClick={() => setTab(item.key)}
                 className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
                   active
-                    ? "text-[var(--accent-ink)]"
+                    ? "text-[var(--accent)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >

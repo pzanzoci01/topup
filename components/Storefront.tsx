@@ -20,6 +20,7 @@ import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
+import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
@@ -94,7 +95,7 @@ export function Storefront() {
   const whatsappClean = settings.whatsappNumber.replace(/[^\d]/g, "");
   const phoneHref = `tel:${settings.phoneNumber.replace(/[^\d+]/g, "")}`;
   const isCompact = settings.theme.density === "compact";
-  const layout = settings.theme.homepageLayout || "classic";
+  const layout = settings.theme.homepageLayout || "topup-grid";
   const useMobileApp = settings.theme.mobileAppMode !== false;
 
   // Homepage 3 ("app"): Full App Interface across desktop & mobile
@@ -152,6 +153,137 @@ export function Storefront() {
         />
 
         <main className="flex-1">
+          {/* ==================== HOMEPAGE 0: TOP-UP GRID (REFERENCE STOREFRONT) ==================== */}
+          {layout === "topup-grid" && (
+            <>
+              <PromotionsShowcase
+                promotions={promotions}
+                nowMs={nowMs}
+                className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8"
+              />
+
+              <section id="products" className="scroll-mt-20 py-8">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
+                  {/* Compact Store Search & Category Filter Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory("all")}
+                        className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
+                          selectedCategory === "all"
+                            ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        All ({availablePackages.length})
+                      </button>
+                      {activeCategories.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat.id)}
+                          className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
+                            selectedCategory === cat.id
+                              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {cat.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative w-full sm:w-64 shrink-0">
+                      <MagnifyingGlassIcon
+                        size={15}
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                      />
+                      <input
+                        type="text"
+                        value={showcaseSearch}
+                        onChange={(e) => setShowcaseSearch(e.target.value)}
+                        placeholder="Search games or subscriptions"
+                        className="w-full h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Categorized Top-Up Shelves */}
+                  <TopUpShelfGrid
+                    packages={visiblePackages}
+                    categories={categories}
+                    selectedCategory={selectedCategory}
+                    onSelectCategory={setSelectedCategory}
+                    onSelectPackage={setSelectedPackage}
+                  />
+                </div>
+              </section>
+
+              <OrderTracker
+                externalOrderId={trackedOrderId}
+                onSelectOrderId={setTrackedOrderId}
+              />
+
+              {/* Compact Recent Orders */}
+              <section id="recent-orders" className="scroll-mt-20 pb-12">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                  <div className="overflow-hidden theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)]">
+                    <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <span className="h-4 w-1 rounded-full bg-[var(--accent)]" />
+                        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                          Recent Orders
+                        </h2>
+                      </div>
+                      <span className="text-xs text-[var(--text-muted)]">
+                        Click to track
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[var(--border-hairline)]">
+                      {orders.slice(0, 5).map((order) => (
+                        <button
+                          key={order.id}
+                          type="button"
+                          onClick={() => {
+                            setTrackedOrderId(order.id);
+                            document
+                              .getElementById("track")
+                              ?.scrollIntoView({ behavior: "smooth" });
+                          }}
+                          className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-raised)]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-medium text-[var(--text-primary)] truncate">
+                                {maskCustomerName(order.customerName)}
+                              </span>
+                              <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                                {order.id}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                              {order.packageName} ·{" "}
+                              <span className="font-mono font-medium text-[var(--price-accent)] tabular-nums">
+                                {formatNpr(order.amountNpr)}
+                              </span>
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)]">
+                              {formatRelativeTime(order.updatedAt, nowMs)}
+                            </span>
+                            <StatusBadge status={order.status} compact />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
           {/* ==================== HOMEPAGE 1: CLASSIC SPLIT ==================== */}
           {layout === "classic" && (
             <>

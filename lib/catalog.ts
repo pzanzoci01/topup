@@ -7,12 +7,12 @@ import type {
 } from "./types";
 
 export const DEFAULT_THEME: ThemeSettings = {
-  mode: "dark",
-  accent: "#2563eb",
-  font: "geist",
+  mode: "navy",
+  accent: "#f59e0b",
+  font: "outfit",
   radius: "balanced",
   density: "comfortable",
-  homepageLayout: "classic",
+  homepageLayout: "topup-grid",
   mobileAppMode: true,
 };
 
