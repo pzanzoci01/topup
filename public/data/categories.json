@@ -22,5 +22,10 @@
   {
     "id": "other-games",
     "name": "Other Games"
+  },
+  {
+    "id": "song",
+    "name": "Song",
+    "formPreset": "auto"
   }
 ]
