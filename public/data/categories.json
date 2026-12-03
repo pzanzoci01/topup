@@ -20,6 +20,11 @@
     "formPreset": "mlbb"
   },
   {
+    "id": "valorant",
+    "name": "Valorant",
+    "formPreset": "auto"
+  },
+  {
     "id": "subscriptions",
     "name": "Subscriptions",
     "formPreset": "subscription"
@@ -27,11 +32,7 @@
   {
     "id": "other-games",
     "name": "Other Games",
-    "formPreset": "generic"
-  },
-  {
-    "id": "valorant",
-    "name": "Valorant",
-    "formPreset": "auto"
+    "formPreset": "generic",
+    "featured": false
   }
 ]
