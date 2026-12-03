@@ -326,7 +326,7 @@ export function AdminDashboard() {
       rejectTarget.id,
       "rejected",
       rejectReason.trim() ||
-        "Payment receipt or transaction reference could not be verified."
+      "Payment receipt or transaction reference could not be verified."
     );
     setRejectTarget(null);
     setRejectReason("");
@@ -725,46 +725,46 @@ export function AdminDashboard() {
     icon: typeof ReceiptIcon;
     count?: string;
   }[] = [
-    {
-      key: "orders",
-      label: "Orders",
-      icon: ReceiptIcon,
-      count: stats.pending > 0 ? String(stats.pending) : undefined,
-    },
-    {
-      key: "products",
-      label: "Products",
-      icon: PackageIcon,
-      count: String(packages.length),
-    },
-    {
-      key: "qr",
-      label: "QR & Email",
-      icon: QrCodeIcon,
-    },
-    {
-      key: "appearance",
-      label: "Appearance",
-      icon: PaletteIcon,
-    },
-  ];
+      {
+        key: "orders",
+        label: "Orders",
+        icon: ReceiptIcon,
+        count: stats.pending > 0 ? String(stats.pending) : undefined,
+      },
+      {
+        key: "products",
+        label: "Products",
+        icon: PackageIcon,
+        count: String(packages.length),
+      },
+      {
+        key: "qr",
+        label: "QR & Email",
+        icon: QrCodeIcon,
+      },
+      {
+        key: "appearance",
+        label: "Appearance",
+        icon: PaletteIcon,
+      },
+    ];
 
   const systemNavItems: {
     key: AdminSection;
     label: string;
     icon: typeof UsersIcon;
   }[] = [
-    {
-      key: "team",
-      label: "Team & Admins",
-      icon: UsersIcon,
-    },
-    {
-      key: "backup",
-      label: "Backup",
-      icon: DatabaseIcon,
-    },
-  ];
+      {
+        key: "team",
+        label: "Team & Admins",
+        icon: UsersIcon,
+      },
+      {
+        key: "backup",
+        label: "Backup",
+        icon: DatabaseIcon,
+      },
+    ];
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[var(--bg-deep)] border-r border-[var(--border-hairline)]">
@@ -798,11 +798,10 @@ export function AdminDashboard() {
                 key={item.key}
                 type="button"
                 onClick={() => handleSwitchSection(item.key)}
-                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${
-                  active
-                    ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
-                }`}
+                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${active
+                  ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
+                  }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
@@ -837,11 +836,10 @@ export function AdminDashboard() {
                 key={item.key}
                 type="button"
                 onClick={() => handleSwitchSection(item.key)}
-                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${
-                  active
-                    ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
-                }`}
+                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${active
+                  ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
+                  }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
@@ -940,8 +938,8 @@ export function AdminDashboard() {
               {syncingNow
                 ? "Syncing..."
                 : hasPendingSync
-                ? "Pending sync · click Save"
-                : "Up to date"}
+                  ? "Pending sync · click Save"
+                  : "Up to date"}
             </span>
             <button
               type="button"
@@ -1021,9 +1019,8 @@ export function AdminDashboard() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className={`theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 ${
-                      stat.span || ""
-                    }`}
+                    className={`theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 ${stat.span || ""
+                      }`}
                   >
                     <p className="text-xs text-[var(--text-muted)]">
                       {stat.label}
@@ -1066,11 +1063,10 @@ export function AdminDashboard() {
                       key={pill.key}
                       type="button"
                       onClick={() => setStatusFilter(pill.key)}
-                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
-                        statusFilter === pill.key
-                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
+                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${statusFilter === pill.key
+                        ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
                     >
                       {pill.label}
                     </button>
@@ -1121,11 +1117,10 @@ export function AdminDashboard() {
                                 {order.customerName}
                               </p>
                               <a
-                                href={`https://wa.me/${
-                                  cleanPhone.startsWith("977")
-                                    ? cleanPhone
-                                    : `977${cleanPhone}`
-                                }`}
+                                href={`https://wa.me/${cleanPhone.startsWith("977")
+                                  ? cleanPhone
+                                  : `977${cleanPhone}`
+                                  }`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-[#4cc38a] hover:underline tabular-nums"
@@ -1250,15 +1245,15 @@ export function AdminDashboard() {
 
                             {(order.status === "completed" ||
                               order.status === "rejected") && (
-                              <button
-                                type="button"
-                                onClick={() => removeOrder(order.id)}
-                                aria-label="Delete order"
-                                className="inline-flex h-9 w-9 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
-                              >
-                                <TrashIcon size={14} />
-                              </button>
-                            )}
+                                <button
+                                  type="button"
+                                  onClick={() => removeOrder(order.id)}
+                                  aria-label="Delete order"
+                                  className="inline-flex h-9 w-9 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                                >
+                                  <TrashIcon size={14} />
+                                </button>
+                              )}
                           </div>
                         </div>
 
@@ -1478,11 +1473,10 @@ export function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setProductCatFilter("all")}
-                  className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
-                    productCatFilter === "all"
-                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                  }`}
+                  className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${productCatFilter === "all"
+                    ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                    }`}
                 >
                   All ({packages.length})
                 </button>
@@ -1496,11 +1490,10 @@ export function AdminDashboard() {
                       key={cat.id}
                       type="button"
                       onClick={() => setProductCatFilter(cat.id)}
-                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
-                        productCatFilter === cat.id
-                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                      }`}
+                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${productCatFilter === cat.id
+                        ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                        }`}
                     >
                       {cat.name} ({count})
                     </button>
@@ -1539,11 +1532,10 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => void handleToggleStock(pkg.id)}
-                        className={`h-8 theme-control border px-2.5 text-xs font-medium ${
-                          pkg.inStock
-                            ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
-                            : "border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-muted)]"
-                        }`}
+                        className={`h-8 theme-control border px-2.5 text-xs font-medium ${pkg.inStock
+                          ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-muted)]"
+                          }`}
                       >
                         {pkg.inStock ? "Visible" : "Hidden"}
                       </button>
@@ -1622,10 +1614,10 @@ export function AdminDashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs text-[var(--text-secondary)]">
-                    Primary receiving email (Gmail)
+                    Primary receiving FormSubmit token or email
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     value={draftSettings.orderGmail}
                     onChange={(e) =>
                       setDraftSettings({
@@ -1633,9 +1625,12 @@ export function AdminDashboard() {
                         orderGmail: e.target.value,
                       })
                     }
-                    placeholder="kmtopupnepal@gmail.com"
+                    placeholder="58a0ed74d2c04505bd10c8e49ca386b1"
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Use your FormSubmit random token so your real email address stays hidden from visitors.
+                  </p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1832,11 +1827,10 @@ export function AdminDashboard() {
                           onClick={() =>
                             applyThemePatch({ homepageLayout: hp.key })
                           }
-                          className={`flex flex-col items-start gap-1.5 theme-inner border p-3.5 text-left transition-colors ${
-                            active
-                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
-                          }`}
+                          className={`flex flex-col items-start gap-1.5 theme-inner border p-3.5 text-left transition-colors ${active
+                            ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
+                            }`}
                         >
                           <div className="flex w-full items-center justify-between gap-2">
                             <span className="text-sm font-medium text-[var(--text-primary)]">
@@ -1915,11 +1909,10 @@ export function AdminDashboard() {
                           key={m.key}
                           type="button"
                           onClick={() => applyThemePatch({ mode: m.key })}
-                          className={`flex flex-col items-start gap-2 theme-inner border p-3 text-left transition-colors ${
-                            active
-                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
-                          }`}
+                          className={`flex flex-col items-start gap-2 theme-inner border p-3 text-left transition-colors ${active
+                            ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
+                            }`}
                         >
                           <span
                             className="h-6 w-full rounded border border-[var(--border-strong)]"
@@ -1955,11 +1948,10 @@ export function AdminDashboard() {
                           onClick={() =>
                             applyThemePatch({ accent: preset.hex })
                           }
-                          className={`inline-flex h-9 items-center gap-2 theme-control border px-3 text-xs font-medium ${
-                            active
-                              ? "border-[var(--text-primary)] bg-[var(--bg-raised)] text-[var(--text-primary)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
-                          }`}
+                          className={`inline-flex h-9 items-center gap-2 theme-control border px-3 text-xs font-medium ${active
+                            ? "border-[var(--text-primary)] bg-[var(--bg-raised)] text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                            }`}
                         >
                           <span
                             className="h-3.5 w-3.5 rounded-full"
@@ -1984,11 +1976,10 @@ export function AdminDashboard() {
                           key={f.key}
                           type="button"
                           onClick={() => applyThemePatch({ font: f.key })}
-                          className={`theme-inner border p-3 text-left transition-colors ${
-                            active
-                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-page)]"
-                          }`}
+                          className={`theme-inner border p-3 text-left transition-colors ${active
+                            ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-page)]"
+                            }`}
                         >
                           <p className="text-sm font-medium text-[var(--text-primary)]">
                             {f.label}
@@ -2014,11 +2005,10 @@ export function AdminDashboard() {
                             key={r}
                             type="button"
                             onClick={() => applyThemePatch({ radius: r })}
-                            className={`h-9 theme-control border text-xs font-medium capitalize ${
-                              draftSettings.theme.radius === r
-                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
-                            }`}
+                            className={`h-9 theme-control border text-xs font-medium capitalize ${draftSettings.theme.radius === r
+                              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                              }`}
                           >
                             {r}
                           </button>
@@ -2038,11 +2028,10 @@ export function AdminDashboard() {
                             key={d}
                             type="button"
                             onClick={() => applyThemePatch({ density: d })}
-                            className={`h-9 theme-control border text-xs font-medium capitalize ${
-                              draftSettings.theme.density === d
-                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
-                            }`}
+                            className={`h-9 theme-control border text-xs font-medium capitalize ${draftSettings.theme.density === d
+                              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                              }`}
                           >
                             {d}
                           </button>
@@ -2185,11 +2174,10 @@ export function AdminDashboard() {
 
                     {teamFeedback && (
                       <div
-                        className={`theme-control border p-3 text-xs ${
-                          teamFeedback.tone === "ok"
-                            ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
-                            : "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d]"
-                        }`}
+                        className={`theme-control border p-3 text-xs ${teamFeedback.tone === "ok"
+                          ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
+                          : "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d]"
+                          }`}
                       >
                         {teamFeedback.text}
                       </div>
@@ -2254,13 +2242,12 @@ export function AdminDashboard() {
                               {member.name}
                             </p>
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] capitalize ${
-                                member.role === "owner"
-                                  ? "bg-[var(--accent)]/20 text-[var(--accent-ink)]"
-                                  : member.role === "admin"
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] capitalize ${member.role === "owner"
+                                ? "bg-[var(--accent)]/20 text-[var(--accent-ink)]"
+                                : member.role === "admin"
                                   ? "bg-[#4cc38a]/15 text-[#4cc38a]"
                                   : "bg-[var(--bg-raised)] text-[var(--text-secondary)]"
-                              }`}
+                                }`}
                             >
                               {member.role}
                             </span>

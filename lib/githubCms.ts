@@ -177,13 +177,19 @@ export async function sendOrderScreenshotToGmail(
   status: "sent" | "not_configured" | "failed";
   message: string;
 }> {
-  const email = input.recipientGmail.trim();
-  if (!email || !email.includes("@")) {
+  const rawTarget = input.recipientGmail
+    .trim()
+    .replace(/^https?:\/\/formsubmit\.co\/(ajax\/)?/i, "")
+    .replace(/^\/+|\/+$/g, "");
+  const isFormSubmitToken = /^[a-f0-9]{16,64}$/i.test(rawTarget);
+  const isEmail = rawTarget.includes("@");
+
+  if (!rawTarget || (!isFormSubmitToken && !isEmail)) {
     return {
       ok: false,
       status: "not_configured",
       message:
-        "Primary receiving email is not configured yet in /ad-min/control → QR & Email.",
+        "Primary receiving email or FormSubmit token is not configured yet in /ad-min/control → QR & Email.",
     };
   }
 
@@ -199,7 +205,11 @@ export async function sendOrderScreenshotToGmail(
   const ccList = (input.optionalEmails || "")
     .split(/[,\n;]+/)
     .map((e) => e.trim())
-    .filter((e) => e.includes("@") && e.toLowerCase() !== email.toLowerCase());
+    .filter(
+      (e) =>
+        e.includes("@") &&
+        (!isEmail || e.toLowerCase() !== rawTarget.toLowerCase())
+    );
   if (ccList.length > 0) {
     formData.append("_cc", ccList.join(","));
   }
@@ -221,7 +231,7 @@ export async function sendOrderScreenshotToGmail(
 
   try {
     const res = await fetch(
-      `https://formsubmit.co/ajax/${encodeURIComponent(email)}`,
+      `https://formsubmit.co/ajax/${encodeURIComponent(rawTarget)}`,
       {
         method: "POST",
         body: formData,

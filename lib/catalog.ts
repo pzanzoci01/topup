@@ -100,7 +100,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   facebookUrl: "https://facebook.com",
   youtubeUrl: "https://youtube.com",
   supportHours: "7:00 AM – 11:00 PM NPT",
-  orderGmail: "",
+  orderGmail: "58a0ed74d2c04505bd10c8e49ca386b1",
   optionalEmails: "",
   theme: DEFAULT_THEME,
 };
