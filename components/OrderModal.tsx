@@ -16,7 +16,7 @@ import {
 import { useStore } from "@/components/StoreProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
-  convertImageToWebP,
+  convertImageToJpeg,
   resolveCmsMediaUrl,
   sendOrderScreenshotToGmail,
 } from "@/lib/githubCms";
@@ -78,9 +78,9 @@ export function OrderModal({
       return next;
     });
     try {
-      const webp = await convertImageToWebP(file, 1200, 0.84);
-      setScreenshotFile(webp.file);
-      setScreenshotPreview(webp.dataUrl);
+      const jpg = await convertImageToJpeg(file, 1280, 0.86);
+      setScreenshotFile(jpg.file);
+      setScreenshotPreview(jpg.dataUrl);
     } catch {
       setErrors((prev) => ({
         ...prev,
@@ -545,7 +545,7 @@ export function OrderModal({
                           <EnvelopeSimpleIcon size={13} />
                           Ready to email ·{" "}
                           {Math.max(1, Math.round(screenshotFile.size / 1024))}{" "}
-                          KB WebP
+                          KB JPG
                         </p>
                         <div className="mt-2 flex gap-2">
                           <button

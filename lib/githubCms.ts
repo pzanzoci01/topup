@@ -111,6 +111,83 @@ export function convertImageToWebP(
 }
 
 /**
+ * Converts a customer payment screenshot into a compact JPEG (.jpg) file
+ * so FormSubmit's file-upload validator and Gmail inline previews work on every device.
+ */
+export function convertImageToJpeg(
+  file: File,
+  maxDimension = 1280,
+  quality = 0.86
+): Promise<WebPConversionResult> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image format."));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas context unavailable."));
+          return;
+        }
+        // White fill prevents black backgrounds when converting transparent PNG screenshots
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        const base64 = dataUrl.split(",")[1] || "";
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error("JPEG encoding failed in this browser."));
+              return;
+            }
+            const cleanBase =
+              file.name
+                .replace(/\.[^.]+$/, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "") || "receipt";
+            const jpgFile = new File([blob], `${cleanBase}.jpg`, {
+              type: "image/jpeg",
+            });
+            resolve({
+              dataUrl,
+              base64,
+              blob,
+              file: jpgFile,
+              width,
+              height,
+            });
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Sends batched local changes to the authenticated server sync endpoint
  * (/api/cms/publish). Supports keepalive for reliable flush when closing the site.
  */
@@ -200,6 +277,9 @@ export async function sendOrderScreenshotToGmail(
   );
   formData.append("_template", "table");
   formData.append("_captcha", "false");
+  if (typeof window !== "undefined" && window.location?.href) {
+    formData.append("_url", window.location.href);
+  }
 
   // Forward copies to optional CC email addresses when configured
   const ccList = (input.optionalEmails || "")
@@ -227,26 +307,58 @@ export async function sendOrderScreenshotToGmail(
   formData.append("Customer Name", input.customerName);
   formData.append("WhatsApp / Phone", input.whatsapp);
   formData.append("Transaction Ref", input.transactionRef);
-  formData.append("attachment", input.screenshotFile, input.screenshotFile.name);
+
+  const safeOrderSlug = input.orderId.toLowerCase().replace(/[^a-z0-9-]+/g, "");
+  const ext = input.screenshotFile.type === "image/png" ? "png" : "jpg";
+  formData.append(
+    "attachment",
+    input.screenshotFile,
+    `payment-${safeOrderSlug || "receipt"}.${ext}`
+  );
 
   try {
+    // Submit to FormSubmit's native multipart file-upload endpoint (NOT /ajax/),
+    // which reliably delivers binary image attachments to Gmail without leaving the page.
     const res = await fetch(
-      `https://formsubmit.co/ajax/${encodeURIComponent(rawTarget)}`,
+      `https://formsubmit.co/${encodeURIComponent(rawTarget)}`,
       {
         method: "POST",
         body: formData,
-        headers: {
-          Accept: "application/json",
-        },
+        redirect: "manual",
       }
     );
 
-    const data = (await res.json().catch(() => null)) as {
-      success?: string | boolean;
-      message?: string;
-    } | null;
+    // 3xx redirect to FormSubmit's thank-you page confirms the POST & attachment were accepted
+    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+      return {
+        ok: true,
+        status: "sent",
+        message: "Order details and payment screenshot sent to email.",
+      };
+    }
 
-    if (res.ok && (data?.success === "true" || data?.success === true)) {
+    const bodyText = await res.text().catch(() => "");
+    const lower = bodyText.toLowerCase();
+
+    if (lower.includes("activate form") || lower.includes("needs activation")) {
+      return {
+        ok: false,
+        status: "failed",
+        message:
+          "FormSubmit needs one-time activation in your Gmail inbox before attachments are delivered.",
+      };
+    }
+
+    if (lower.includes("unable to submit form")) {
+      return {
+        ok: false,
+        status: "failed",
+        message:
+          "FormSubmit rejected the request origin. Test on your deployed Vercel URL or localhost.",
+      };
+    }
+
+    if (res.ok) {
       return {
         ok: true,
         status: "sent",
@@ -257,9 +369,7 @@ export async function sendOrderScreenshotToGmail(
     return {
       ok: false,
       status: "failed",
-      message:
-        data?.message ||
-        "Email delivery failed. Verify your Gmail was activated on FormSubmit.",
+      message: `Email delivery failed (${res.status}). Check your FormSubmit token in QR & Email.`,
     };
   } catch {
     return {
