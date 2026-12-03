@@ -1,10 +1,5 @@
 [
   {
-    "id": "passes-memberships",
-    "name": "Passes & Memberships",
-    "formPreset": "free-fire"
-  },
-  {
     "id": "free-fire-diamonds",
     "name": "Free Fire Diamonds",
     "formPreset": "free-fire",
@@ -14,6 +9,11 @@
     "id": "pubg-uc",
     "name": "PUBG Mobile UC",
     "formPreset": "pubg"
+  },
+  {
+    "id": "passes-memberships",
+    "name": "Passes & Memberships",
+    "formPreset": "free-fire"
   },
   {
     "id": "mobile-legends",
