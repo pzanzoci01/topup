@@ -243,7 +243,7 @@
     "id": "other-valorant-475",
     "name": "Valorant 475 VP",
     "diamonds": 475,
-    "category": "other-games",
+    "category": "valorant",
     "priceNpr": 740,
     "deliveryTime": "5–15 mins",
     "inStock": true,
@@ -258,5 +258,15 @@
     "deliveryTime": "5–15 mins",
     "inStock": true,
     "image": "/images/default.jpg"
+  },
+  {
+    "id": "prod-mx7sskan",
+    "name": "Valorant 950 VP",
+    "diamonds": 950,
+    "category": "valorant",
+    "priceNpr": 1440,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/valorant-950-vp-mx7ssje8.webp"
   }
 ]
