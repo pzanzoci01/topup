@@ -58,5 +58,15 @@
     "deliveryTime": "5–15 mins",
     "inStock": true,
     "image": "/images/freefire-diamonds/5600-diamonds.webp"
+  },
+  {
+    "id": "prod-mx7a24rk",
+    "name": "Ranga",
+    "diamonds": 0,
+    "category": "song",
+    "priceNpr": 9,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/ranga-mx7m0a18.webp"
   }
 ]
