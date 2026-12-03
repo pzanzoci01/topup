@@ -124,6 +124,7 @@ export function OrderModal({
 
     const gmailResult = await sendOrderScreenshotToGmail({
       recipientGmail: settings.orderGmail,
+      optionalEmails: settings.optionalEmails,
       orderId,
       packageName: activePackage.name,
       amountNpr: activePackage.priceNpr,
@@ -482,7 +483,7 @@ export function OrderModal({
                       type="tel"
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
-                      placeholder="9841234567"
+                      placeholder="000-0000"
                       className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 font-mono text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
                     />
                     {errors.whatsapp && (
@@ -596,6 +597,22 @@ export function OrderModal({
                       {errors.screenshot}
                     </p>
                   )}
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#a3a9b8]">
+                    <WhatsappLogoIcon
+                      size={14}
+                      weight="fill"
+                      className="text-[#4cc38a] shrink-0"
+                    />
+                    <span>You can also share the screenshot on WhatsApp at</span>
+                    <a
+                      href={`https://wa.me/${whatsappClean}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono font-medium text-[#4cc38a] hover:underline tabular-nums"
+                    >
+                      {settings.whatsappNumber}
+                    </a>
+                  </p>
                 </div>
 
                 <div className="pt-2">

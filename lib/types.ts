@@ -1,4 +1,22 @@
-export type PackageCategory = "diamonds" | "memberships" | "passes";
+export type PackageCategory = string;
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+}
+
+export type ThemeMode = "dark" | "midnight" | "light";
+export type ThemeFont = "geist" | "outfit" | "jakarta" | "space";
+export type ThemeRadius = "sharp" | "balanced" | "soft";
+export type ThemeDensity = "compact" | "comfortable";
+
+export interface ThemeSettings {
+  mode: ThemeMode;
+  accent: string;
+  font: ThemeFont;
+  radius: ThemeRadius;
+  density: ThemeDensity;
+}
 
 export type PaymentMethod = "fonepay_qr";
 
@@ -58,7 +76,6 @@ export interface Order {
   paymentMethod: PaymentMethod;
   amountNpr: number;
   transactionRef: string;
-  /** Payment screenshots are sent directly to Gmail — never stored on the site. */
   screenshotFileName: string;
   gmailDeliveryStatus: GmailDeliveryStatus;
   gmailRecipient?: string;
@@ -80,7 +97,6 @@ export interface CustomerNotification {
   read: boolean;
 }
 
-/** Public storefront settings only — zero admin passwords or GitHub tokens in client code. */
 export interface StoreSettings {
   brandName: string;
   fonepayQrUrl: string;
@@ -93,6 +109,9 @@ export interface StoreSettings {
   youtubeUrl: string;
   supportHours: string;
   orderGmail: string;
+  /** Optional comma-separated CC emails so staff/partners also receive order receipts */
+  optionalEmails: string;
+  theme: ThemeSettings;
 }
 
 export type PublicStoreConfig = StoreSettings;

@@ -1,4 +1,8 @@
-import type { PublicStoreConfig, TopUpPackage } from "./types";
+import type {
+  ProductCategory,
+  PublicStoreConfig,
+  TopUpPackage,
+} from "./types";
 
 export interface WebPConversionResult {
   dataUrl: string;
@@ -10,8 +14,7 @@ export interface WebPConversionResult {
 }
 
 /**
- * Converts any uploaded browser image file (PNG, JPG, WebP, etc.) into an
- * optimized WebP image directly in the browser using HTML5 Canvas.
+ * Converts any uploaded image file into an optimized WebP image in the browser.
  */
 export function convertImageToWebP(
   file: File,
@@ -84,48 +87,50 @@ export function convertImageToWebP(
 }
 
 /**
- * Publishes packages, uploaded WebP images, and public store config via our
- * authenticated server route (/api/cms/publish). GitHub credentials stay strictly
- * in server environment variables and are never sent to the browser.
+ * Sends batched local changes to the authenticated server sync endpoint
+ * (/api/cms/publish). Supports keepalive for reliable flush when closing the site.
  */
-export async function publishCatalogViaServerApi(
+export async function syncStoreViaServerApi(
   packages: TopUpPackage[],
-  publicConfig: PublicStoreConfig
+  categories: ProductCategory[],
+  publicConfig: PublicStoreConfig,
+  options?: { keepalive?: boolean }
 ): Promise<{
-  publishedPackages: TopUpPackage[];
-  publishedConfig: PublicStoreConfig;
-  uploadedImagesCount: number;
+  ok: boolean;
+  skipped?: boolean;
+  publishedPackages?: TopUpPackage[];
+  publishedCategories?: ProductCategory[];
+  publishedConfig?: PublicStoreConfig;
+  changedFilesCount?: number;
 }> {
   const res = await fetch("/api/cms/publish", {
     method: "POST",
     credentials: "same-origin",
+    keepalive: Boolean(options?.keepalive),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ packages, publicConfig }),
+    body: JSON.stringify({ packages, categories, publicConfig }),
   });
 
-  const data = (await res.json().catch(() => null)) as {
-    ok?: boolean;
-    error?: string;
-    publishedPackages?: TopUpPackage[];
-    publishedConfig?: PublicStoreConfig;
-    uploadedImagesCount?: number;
-  } | null;
-
-  if (!res.ok || !data?.ok || !data.publishedPackages || !data.publishedConfig) {
-    throw new Error(
-      data?.error || `Publish failed (${res.status}). Check server environment variables.`
-    );
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(err?.error || `Sync failed (${res.status})`);
   }
 
-  return {
-    publishedPackages: data.publishedPackages,
-    publishedConfig: data.publishedConfig,
-    uploadedImagesCount: data.uploadedImagesCount || 0,
+  return (await res.json()) as {
+    ok: boolean;
+    skipped?: boolean;
+    publishedPackages?: TopUpPackage[];
+    publishedCategories?: ProductCategory[];
+    publishedConfig?: PublicStoreConfig;
+    changedFilesCount?: number;
   };
 }
 
 export interface SendOrderToGmailInput {
   recipientGmail: string;
+  optionalEmails?: string;
   orderId: string;
   packageName: string;
   amountNpr: number;
@@ -138,8 +143,8 @@ export interface SendOrderToGmailInput {
 }
 
 /**
- * Sends order details and payment screenshot directly to the owner's Gmail via
- * FormSubmit multipart/form-data (zero database, image never stored on site).
+ * Sends order details and payment screenshot directly to the primary Gmail plus
+ * any optional CC emails via FormSubmit multipart/form-data.
  */
 export async function sendOrderScreenshotToGmail(
   input: SendOrderToGmailInput
@@ -154,7 +159,7 @@ export async function sendOrderScreenshotToGmail(
       ok: false,
       status: "not_configured",
       message:
-        "Owner Gmail is not configured yet in /ad-min/control → QR & Gmail.",
+        "Primary receiving email is not configured yet in /ad-min/control → QR & Email.",
     };
   }
 
@@ -165,13 +170,23 @@ export async function sendOrderScreenshotToGmail(
   );
   formData.append("_template", "table");
   formData.append("_captcha", "false");
+
+  // Forward copies to optional CC email addresses when configured
+  const ccList = (input.optionalEmails || "")
+    .split(/[,\n;]+/)
+    .map((e) => e.trim())
+    .filter((e) => e.includes("@") && e.toLowerCase() !== email.toLowerCase());
+  if (ccList.length > 0) {
+    formData.append("_cc", ccList.join(","));
+  }
+
   formData.append("Order ID", input.orderId);
-  formData.append("Package", input.packageName);
+  formData.append("Product", input.packageName);
   formData.append(
     "Amount (NPR)",
     `NPR ${input.amountNpr.toLocaleString("en-NP")}`
   );
-  formData.append("Free Fire Player ID", input.playerUid);
+  formData.append("Player ID", input.playerUid);
   if (input.playerIgn) {
     formData.append("In-Game Name", input.playerIgn);
   }
@@ -201,7 +216,7 @@ export async function sendOrderScreenshotToGmail(
       return {
         ok: true,
         status: "sent",
-        message: "Order details and payment screenshot sent to Gmail.",
+        message: "Order details and payment screenshot sent to email.",
       };
     }
 
@@ -210,13 +225,13 @@ export async function sendOrderScreenshotToGmail(
       status: "failed",
       message:
         data?.message ||
-        "Gmail delivery failed. Make sure the recipient Gmail was activated on FormSubmit.",
+        "Email delivery failed. Verify your Gmail was activated on FormSubmit.",
     };
   } catch {
     return {
       ok: false,
       status: "failed",
-      message: "Network error while sending payment screenshot to Gmail.",
+      message: "Network error while sending payment screenshot to email.",
     };
   }
 }

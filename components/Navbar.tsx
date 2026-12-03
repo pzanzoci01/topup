@@ -50,77 +50,74 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-[rgba(238,240,245,0.08)] bg-[#0b0d14]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/92 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Flat Wordmark (no subtitle, no gradient tile) */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] rounded-lg"
+          className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563eb] text-[#eef0f5]">
+          <span className="flex h-8 w-8 items-center justify-center theme-control bg-[var(--accent)] text-white">
             <DiamondIcon size={16} weight="bold" />
           </span>
-          <span className="text-base font-semibold tracking-[-0.01em] text-[#eef0f5]">
-            KM TopUp Nepal
+          <span className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            {settings.brandName}
           </span>
         </Link>
 
-        {/* Quiet Single-Line Nav */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-6 text-sm font-normal text-[#a3a9b8]"
+          className="hidden md:flex items-center gap-6 text-sm font-normal text-[var(--text-secondary)]"
         >
           <a
-            href="#packages"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#eef0f5]"
+            href="#products"
+            className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
           >
-            Packages
+            Products
           </a>
           <a
             href="#track"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#eef0f5]"
+            className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
           >
             Track order
           </a>
           <a
             href="#recent-orders"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#eef0f5]"
+            className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
           >
             Recent orders
           </a>
           <a
             href="#support"
-            className="whitespace-nowrap transition-colors duration-150 hover:text-[#eef0f5]"
+            className="whitespace-nowrap transition-colors duration-150 hover:text-[var(--text-primary)]"
           >
             Support
           </a>
         </nav>
 
-        {/* Right Controls (no Admin button in nav) */}
         <div className="flex items-center gap-2">
           <div className="relative" ref={notifRef}>
             <button
               type="button"
               onClick={toggleNotifications}
               aria-label="Order notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-[#a3a9b8] transition-colors duration-150 hover:border-[rgba(238,240,245,0.16)] hover:text-[#eef0f5] active:scale-[0.98]"
+              className="relative flex h-9 w-9 items-center justify-center theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] active:scale-[0.98]"
             >
               <BellIcon size={17} />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[#2563eb] px-1 font-mono text-[10px] font-medium text-[#eef0f5] tabular-nums">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[var(--accent)] px-1 font-mono text-[10px] font-medium text-white tabular-nums">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[rgba(238,240,245,0.1)] bg-[#11141c] p-4 shadow-xl shadow-black/50">
-                <div className="flex items-center justify-between border-b border-[rgba(238,240,245,0.08)] pb-3">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-4 shadow-xl shadow-black/30">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                   <div>
-                    <h3 className="text-sm font-medium text-[#eef0f5]">
+                    <h3 className="text-sm font-medium text-[var(--text-primary)]">
                       Order updates
                     </h3>
-                    <p className="text-xs text-[#7a8296]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       Status changes for your orders
                     </p>
                   </div>
@@ -128,7 +125,7 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
                     <button
                       type="button"
                       onClick={clearNotifications}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[#a3a9b8] transition-colors hover:bg-[#1a1e28] hover:text-[#eef0f5]"
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                     >
                       <TrashIcon size={14} />
                       Clear
@@ -138,13 +135,15 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
 
                 <div className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
                   {notifications.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[rgba(238,240,245,0.08)] py-8 text-center">
+                    <div className="theme-inner border border-dashed border-[var(--border-hairline)] py-8 text-center">
                       <CheckIcon
                         size={18}
-                        className="mx-auto mb-2 text-[#7a8296]"
+                        className="mx-auto mb-2 text-[var(--text-muted)]"
                       />
-                      <p className="text-sm text-[#a3a9b8]">No updates yet</p>
-                      <p className="mt-1 text-xs text-[#7a8296]">
+                      <p className="text-sm text-[var(--text-secondary)]">
+                        No updates yet
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
                         Order status alerts appear here after checkout
                       </p>
                     </div>
@@ -160,18 +159,18 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
                             .getElementById("track")
                             ?.scrollIntoView({ behavior: "smooth" });
                         }}
-                        className="w-full rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#1a1e28] p-3 text-left transition-colors duration-150 hover:border-[rgba(238,240,245,0.18)]"
+                        className="w-full theme-inner border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-3 text-left transition-colors duration-150 hover:border-[var(--border-strong)]"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-medium text-[#60a5fa] tabular-nums">
+                          <span className="font-mono text-xs font-medium text-[var(--accent-ink)] tabular-nums">
                             {notif.orderId}
                           </span>
                           <StatusBadge status={notif.status} compact />
                         </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#a3a9b8]">
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                           {notif.message}
                         </p>
-                        <p className="mt-1 font-mono text-[11px] text-[#7a8296]">
+                        <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
                           {formatRelativeTime(notif.timestamp, nowMs)}
                         </p>
                       </button>
@@ -183,8 +182,8 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
           </div>
 
           <a
-            href="#packages"
-            className="hidden sm:inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-[#eef0f5] px-4 text-sm font-medium text-[#0b0d14] transition-colors duration-150 hover:bg-white active:scale-[0.98]"
+            href="#products"
+            className="hidden sm:inline-flex h-9 items-center justify-center whitespace-nowrap theme-control bg-[var(--btn-primary-bg)] px-4 text-sm font-medium text-[var(--btn-primary-text)] transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
           >
             Top up
           </a>
@@ -193,19 +192,18 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle menu"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-[#a3a9b8] md:hidden"
+            className="flex h-9 w-9 items-center justify-center theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] md:hidden"
           >
             {mobileMenuOpen ? <XIcon size={18} /> : <ListIcon size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="border-b border-[rgba(238,240,245,0.08)] bg-[#11141c] px-4 py-3 md:hidden">
+        <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-card)] px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1 text-sm">
             {[
-              { href: "#packages", label: "Packages" },
+              { href: "#products", label: "Products" },
               { href: "#track", label: "Track order" },
               { href: "#recent-orders", label: "Recent orders" },
               { href: "#support", label: "Support" },
@@ -214,12 +212,12 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-[#a3a9b8] transition-colors hover:bg-[#1a1e28] hover:text-[#eef0f5]"
+                className="theme-control px-3 py-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               >
                 {item.label}
               </a>
             ))}
-            <p className="mt-2 border-t border-[rgba(238,240,245,0.08)] px-3 pt-2 text-xs text-[#7a8296]">
+            <p className="mt-2 border-t border-[var(--border-hairline)] px-3 pt-2 text-xs text-[var(--text-muted)]">
               {settings.supportHours}
             </p>
           </div>

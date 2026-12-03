@@ -1,23 +1,33 @@
-import { DEFAULT_PACKAGES, DEFAULT_SETTINGS, SEED_ORDERS } from "./catalog";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_PACKAGES,
+  DEFAULT_SETTINGS,
+  DEFAULT_THEME,
+  SEED_ORDERS,
+} from "./catalog";
 import type {
   CustomerNotification,
   GmailDeliveryStatus,
   Order,
   OrderStatus,
+  ProductCategory,
   StoreSettings,
   TopUpPackage,
 } from "./types";
 
 const KEYS = {
-  orders: "km_topup_orders_v3",
-  packages: "km_topup_packages_v3",
-  settings: "km_topup_settings_v4",
+  orders: "km_topup_orders_v4",
+  packages: "km_topup_packages_v4",
+  categories: "km_topup_categories_v1",
+  settings: "km_topup_settings_v5",
   notifications: "km_topup_notifications_v3",
-  unpublishedCms: "km_topup_unpublished_cms_v1",
+  pendingSync: "km_topup_pending_sync_v1",
+  lastSyncedAt: "km_topup_last_synced_at_v1",
   myOrderIds: "km_topup_my_order_ids_v3",
 } as const;
 
 export const STORE_SYNC_EVENT = "km-topup-store-updated";
+export const REMOTE_SYNC_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -59,6 +69,24 @@ export function generateOrderId(): string {
   return `KMT-${yy}${mm}${dd}-${rand}`;
 }
 
+export function getCategories(): ProductCategory[] {
+  const stored = readLocalJson<ProductCategory[] | null>(KEYS.categories, null);
+  if (!stored || stored.length === 0) {
+    return DEFAULT_CATEGORIES;
+  }
+  return stored;
+}
+
+export function saveCategories(
+  categories: ProductCategory[],
+  markPending = true
+): void {
+  if (isBrowser() && markPending) {
+    window.localStorage.setItem(KEYS.pendingSync, "1");
+  }
+  writeLocalJson(KEYS.categories, categories);
+}
+
 export function getPackages(): TopUpPackage[] {
   const stored = readLocalJson<TopUpPackage[] | null>(KEYS.packages, null);
   if (!stored || stored.length === 0) {
@@ -69,10 +97,10 @@ export function getPackages(): TopUpPackage[] {
 
 export function savePackages(
   packages: TopUpPackage[],
-  markUnpublished = true
+  markPending = true
 ): void {
-  if (isBrowser() && markUnpublished) {
-    window.localStorage.setItem(KEYS.unpublishedCms, "1");
+  if (isBrowser() && markPending) {
+    window.localStorage.setItem(KEYS.pendingSync, "1");
   }
   writeLocalJson(KEYS.packages, packages);
 }
@@ -85,27 +113,42 @@ export function getSettings(): StoreSettings {
   if (!stored) {
     return DEFAULT_SETTINGS;
   }
-  return { ...DEFAULT_SETTINGS, ...stored };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    theme: {
+      ...DEFAULT_THEME,
+      ...(stored.theme || {}),
+    },
+  };
 }
 
 export function saveSettings(
   settings: StoreSettings,
-  markUnpublished = true
+  markPending = true
 ): void {
-  if (isBrowser() && markUnpublished) {
-    window.localStorage.setItem(KEYS.unpublishedCms, "1");
+  if (isBrowser() && markPending) {
+    window.localStorage.setItem(KEYS.pendingSync, "1");
   }
   writeLocalJson(KEYS.settings, settings);
 }
 
-export function hasUnpublishedCmsChanges(): boolean {
+export function hasPendingRemoteSync(): boolean {
   if (!isBrowser()) return false;
-  return window.localStorage.getItem(KEYS.unpublishedCms) === "1";
+  return window.localStorage.getItem(KEYS.pendingSync) === "1";
 }
 
-export function clearUnpublishedCmsChanges(): void {
+export function getLastRemoteSyncAt(): number {
+  if (!isBrowser()) return 0;
+  const raw = window.localStorage.getItem(KEYS.lastSyncedAt);
+  const parsed = raw ? Number(raw) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function markRemoteSyncedNow(): void {
   if (!isBrowser()) return;
-  window.localStorage.removeItem(KEYS.unpublishedCms);
+  window.localStorage.removeItem(KEYS.pendingSync);
+  window.localStorage.setItem(KEYS.lastSyncedAt, String(Date.now()));
   notifyStoreChanged();
 }
 
@@ -187,8 +230,8 @@ export function createOrder(input: CreateOrderInput): {
   const now = new Date().toISOString();
   const receiptNote =
     input.gmailDeliveryStatus === "sent"
-      ? "Order submitted. Payment screenshot emailed to Gmail."
-      : "Order submitted. Forward screenshot on WhatsApp if Gmail is not configured.";
+      ? "Order submitted. Payment screenshot emailed for verification."
+      : "Order submitted. Forward screenshot on WhatsApp if email is not configured.";
 
   const order: Order = {
     id,
@@ -250,8 +293,8 @@ export function updateOrderStatus(
   const now = new Date().toISOString();
   const defaultNotes: Record<OrderStatus, string> = {
     pending: "Order returned to pending verification.",
-    processing: "Payment approved. Crediting diamonds to your UID.",
-    completed: "Top-up completed and delivered to your UID.",
+    processing: "Payment approved. Crediting top-up to your account.",
+    completed: "Top-up completed and delivered.",
     rejected:
       "Payment could not be verified. Contact WhatsApp support with your receipt.",
   };
@@ -296,8 +339,9 @@ export function exportDatabaseBackup(): string {
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      version: 4,
+      version: 5,
       orders: getOrders(),
+      categories: getCategories(),
       packages: getPackages(),
       settings: getSettings(),
     },
@@ -318,27 +362,29 @@ export function importDatabaseBackup(rawJson: string): {
     if (Array.isArray(parsed.orders)) {
       saveOrders(parsed.orders as Order[]);
     }
+    if (Array.isArray(parsed.categories)) {
+      saveCategories(parsed.categories as ProductCategory[], true);
+    }
     if (Array.isArray(parsed.packages)) {
       savePackages(parsed.packages as TopUpPackage[], true);
     }
     if (parsed.settings && typeof parsed.settings === "object") {
-      saveSettings({ ...DEFAULT_SETTINGS, ...parsed.settings }, true);
+      saveSettings(
+        {
+          ...DEFAULT_SETTINGS,
+          ...parsed.settings,
+          theme: {
+            ...DEFAULT_THEME,
+            ...(parsed.settings.theme || {}),
+          },
+        },
+        true
+      );
     }
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not parse backup file." };
   }
-}
-
-export function resetDemoData(): void {
-  if (!isBrowser()) return;
-  window.localStorage.setItem(KEYS.orders, JSON.stringify(SEED_ORDERS));
-  window.localStorage.removeItem(KEYS.packages);
-  window.localStorage.removeItem(KEYS.settings);
-  window.localStorage.removeItem(KEYS.unpublishedCms);
-  window.localStorage.setItem(KEYS.notifications, JSON.stringify([]));
-  window.localStorage.setItem(KEYS.myOrderIds, JSON.stringify([]));
-  notifyStoreChanged();
 }
 
 export function formatNpr(amount: number): string {

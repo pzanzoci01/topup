@@ -179,8 +179,22 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const owner = getOwnerCredentials();
+    const remainingAdmins = existing.filter(
+      (m) => m.id !== id && m.role === "admin"
+    ).length;
+    if (target.role === "admin" && !owner && remainingAdmins === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Create another Admin account first before removing the last remaining Admin.",
+        },
+        { status: 400 }
+      );
+    }
+
     const updated = existing.filter((m) => m.id !== id);
-    await writeTeamMembersLocal(updated);
+    const savedLocally = await writeTeamMembersLocal(updated);
 
     let syncedToGitHub = false;
     if (getServerCmsStatus().configured) {
@@ -192,6 +206,16 @@ export async function DELETE(request: Request) {
         `team(${user.email}): remove ${target.email}`
       );
       syncedToGitHub = true;
+    }
+
+    if (!savedLocally && !syncedToGitHub) {
+      return NextResponse.json(
+        {
+          error:
+            "Could not persist team removal. Configure GITHUB_TOKEN with Contents: Read and write in server environment variables.",
+        },
+        { status: 500 }
+      );
     }
 
     const members = await listSafeTeamMembers();

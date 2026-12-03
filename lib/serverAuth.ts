@@ -37,31 +37,30 @@ const TEAM_FILE_PATH = path.join(process.cwd(), "config", "team.json");
 function getSessionSecret(): string {
   const fromEnv = process.env.SESSION_SECRET?.trim();
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
-  // Deterministic fallback for local dev only — always set SESSION_SECRET in production
   return "km-topup-local-dev-session-secret-change-in-production";
 }
 
+/**
+ * Optional permanent Owner override via environment variables.
+ * If unset, the removable Default Admin in config/team.json handles initial sign-in
+ * in both development and deployed environments.
+ */
 export function getOwnerCredentials(): {
   email: string;
   password: string;
-  isDefaultDev: boolean;
 } | null {
   const envEmail = process.env.ADMIN_EMAIL?.trim();
   const envPassword = process.env.ADMIN_PASSWORD;
   if (envEmail && envPassword) {
-    return { email: envEmail, password: envPassword, isDefaultDev: false };
-  }
-  if (process.env.NODE_ENV !== "production") {
-    return {
-      email: "admin@kmtopupnepal.com",
-      password: "kmadmin123",
-      isDefaultDev: true,
-    };
+    return { email: envEmail, password: envPassword };
   }
   return null;
 }
 
-export function hashPassword(password: string, existingSalt?: string): {
+export function hashPassword(
+  password: string,
+  existingSalt?: string
+): {
   hash: string;
   salt: string;
 } {
@@ -82,7 +81,45 @@ export function verifyPassword(
   return crypto.timingSafeEqual(a, b);
 }
 
+async function readTeamFromGitHub(): Promise<StoredTeamMember[] | null> {
+  const owner = process.env.GITHUB_OWNER?.trim();
+  const repo = process.env.GITHUB_REPO?.trim();
+  const branch = process.env.GITHUB_BRANCH?.trim() || "main";
+  const token = process.env.GITHUB_TOKEN?.trim();
+  if (!owner || !repo || !token) return null;
+
+  try {
+    const url = `https://api.github.com/repos/${encodeURIComponent(
+      owner
+    )}/${encodeURIComponent(repo)}/contents/config/team.json?ref=${encodeURIComponent(
+      branch
+    )}`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { content?: string };
+    if (!data.content) return null;
+    const decoded = Buffer.from(data.content, "base64").toString("utf8");
+    const parsed = JSON.parse(decoded);
+    return Array.isArray(parsed) ? (parsed as StoredTeamMember[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function readTeamMembers(): Promise<StoredTeamMember[]> {
+  // Prefer local file in development; on deployed serverless hosts prefer live GitHub config/team.json
+  if (process.env.NODE_ENV === "production") {
+    const remote = await readTeamFromGitHub();
+    if (remote) return remote;
+  }
+
   try {
     const raw = await fs.readFile(TEAM_FILE_PATH, "utf8");
     const parsed = JSON.parse(raw);
@@ -91,7 +128,8 @@ export async function readTeamMembers(): Promise<StoredTeamMember[]> {
     }
     return [];
   } catch {
-    return [];
+    const remote = await readTeamFromGitHub();
+    return remote || [];
   }
 }
 
@@ -107,7 +145,6 @@ export async function writeTeamMembersLocal(
     );
     return true;
   } catch {
-    // Serverless read-only filesystems (e.g. Vercel) persist via GitHub CMS commit instead
     return false;
   }
 }
@@ -128,6 +165,9 @@ export async function listSafeTeamMembers(): Promise<SafeTeamMember[]> {
   }
 
   for (const m of stored) {
+    if (owner && m.email.toLowerCase() === owner.email.toLowerCase()) {
+      continue;
+    }
     list.push({
       id: m.id,
       name: m.name,
@@ -192,7 +232,9 @@ export function createSessionToken(user: SessionUser): string {
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): SessionUser | null {
+export function verifySessionToken(
+  token: string | undefined
+): SessionUser | null {
   if (!token || !token.includes(".")) return null;
   const [encoded, sig] = token.split(".");
   if (!encoded || !sig) return null;

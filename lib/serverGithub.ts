@@ -1,4 +1,10 @@
-import type { PublicStoreConfig, TopUpPackage } from "./types";
+import crypto from "crypto";
+import type {
+  ProductCategory,
+  PublicStoreConfig,
+  TeamRole,
+  TopUpPackage,
+} from "./types";
 
 export interface ServerCmsStatus {
   configured: boolean;
@@ -12,6 +18,12 @@ function getServerGitHubEnv() {
   const branch = process.env.GITHUB_BRANCH?.trim() || "main";
   const token = process.env.GITHUB_TOKEN?.trim() || "";
   return { owner, repo, branch, token };
+}
+
+function getSigningSecret(): string {
+  const fromEnv = process.env.SESSION_SECRET?.trim();
+  if (fromEnv && fromEnv.length >= 16) return fromEnv;
+  return "km-topup-local-dev-session-secret-change-in-production";
 }
 
 export function getServerCmsStatus(): ServerCmsStatus {
@@ -34,15 +46,19 @@ function slugifyFileName(name: string): string {
   );
 }
 
+/**
+ * Commits a file to GitHub only when its content actually changed compared to
+ * the existing file on the target branch (avoids redundant commits).
+ */
 export async function commitFileToServerGitHub(
   repoPath: string,
   contentBase64: string,
   message: string
-): Promise<void> {
+): Promise<{ committed: boolean }> {
   const { owner, repo, branch, token } = getServerGitHubEnv();
   if (!owner || !repo || !token) {
     throw new Error(
-      "GitHub CMS is not configured in server environment variables (GITHUB_OWNER, GITHUB_REPO, GITHUB_TOKEN)."
+      "Server GitHub sync environment variables are not configured."
     );
   }
 
@@ -63,12 +79,21 @@ export async function commitFileToServerGitHub(
   );
 
   if (existingRes.ok) {
-    const existingData = (await existingRes.json()) as { sha?: string };
+    const existingData = (await existingRes.json()) as {
+      sha?: string;
+      content?: string;
+    };
     sha = existingData.sha;
+    // Skip commit when remote file bytes are identical
+    const normalizedRemote = (existingData.content || "").replace(/\s+/g, "");
+    const normalizedLocal = contentBase64.replace(/\s+/g, "");
+    if (normalizedRemote && normalizedRemote === normalizedLocal) {
+      return { committed: false };
+    }
   } else if (existingRes.status !== 404) {
     const errText = await existingRes.text();
     throw new Error(
-      `GitHub lookup failed (${existingRes.status}): ${errText.slice(0, 140)}`
+      `Remote lookup failed (${existingRes.status}): ${errText.slice(0, 140)}`
     );
   }
 
@@ -91,21 +116,29 @@ export async function commitFileToServerGitHub(
       message?: string;
     } | null;
     throw new Error(
-      errJson?.message || `GitHub commit failed (${putRes.status}) on ${repoPath}`
+      errJson?.message || `Remote sync failed (${putRes.status}) on ${repoPath}`
     );
   }
+
+  return { committed: true };
 }
 
 export async function publishCmsFromServer(
   packages: TopUpPackage[],
+  categories: ProductCategory[],
   publicConfig: PublicStoreConfig,
-  actorEmail: string
+  actorEmail: string,
+  actorRole: TeamRole
 ): Promise<{
   publishedPackages: TopUpPackage[];
+  publishedCategories: ProductCategory[];
   publishedConfig: PublicStoreConfig;
   uploadedImagesCount: number;
+  changedFilesCount: number;
+  signature: string;
 }> {
   let uploadedImagesCount = 0;
+  let changedFilesCount = 0;
   const nextPackages: TopUpPackage[] = [];
 
   for (const pkg of packages) {
@@ -119,12 +152,15 @@ export async function publishCmsFromServer(
       const fileName = `${slugifyFileName(pkg.name)}-${Date.now().toString(36)}.${ext}`;
       const repoPath = `public/images/products/${fileName}`;
 
-      await commitFileToServerGitHub(
+      const res = await commitFileToServerGitHub(
         repoPath,
         base64,
-        `cms(${actorEmail}): upload product image ${fileName}`
+        `sync(${actorRole}:${actorEmail}): add product image ${fileName}`
       );
-      uploadedImagesCount += 1;
+      if (res.committed) {
+        uploadedImagesCount += 1;
+        changedFilesCount += 1;
+      }
       nextPackages.push({
         ...pkg,
         image: `/images/products/${fileName}`,
@@ -142,12 +178,15 @@ export async function publishCmsFromServer(
         ? "webp"
         : "png";
       const qrPath = `public/images/fonepay-qr.${ext}`;
-      await commitFileToServerGitHub(
+      const res = await commitFileToServerGitHub(
         qrPath,
         base64,
-        `cms(${actorEmail}): update Fonepay QR image`
+        `sync(${actorRole}:${actorEmail}): update Fonepay QR`
       );
-      uploadedImagesCount += 1;
+      if (res.committed) {
+        uploadedImagesCount += 1;
+        changedFilesCount += 1;
+      }
       nextConfig = {
         ...nextConfig,
         fonepayQrUrl: `/images/fonepay-qr.${ext}`,
@@ -155,25 +194,73 @@ export async function publishCmsFromServer(
     }
   }
 
-  await commitFileToServerGitHub(
-    "public/data/catalog.json",
-    Buffer.from(`${JSON.stringify(nextPackages, null, 2)}\n`, "utf8").toString(
-      "base64"
-    ),
-    `cms(${actorEmail}): update catalog (${nextPackages.length} products)`
-  );
+  const catalogJson = `${JSON.stringify(nextPackages, null, 2)}\n`;
+  const categoriesJson = `${JSON.stringify(categories, null, 2)}\n`;
+  const configJson = `${JSON.stringify(nextConfig, null, 2)}\n`;
 
-  await commitFileToServerGitHub(
-    "public/data/store-config.json",
-    Buffer.from(`${JSON.stringify(nextConfig, null, 2)}\n`, "utf8").toString(
-      "base64"
-    ),
-    `cms(${actorEmail}): update store settings`
+  // Cryptographic HMAC-SHA256 signature proving changes originated from an
+  // authenticated Admin/Staff session on the server.
+  const signedAt = new Date().toISOString();
+  const payloadHash = crypto
+    .createHash("sha256")
+    .update(catalogJson)
+    .update(categoriesJson)
+    .update(configJson)
+    .digest("hex");
+
+  const signature = crypto
+    .createHmac("sha256", getSigningSecret())
+    .update(`${payloadHash}:${actorEmail}:${actorRole}:${signedAt}`)
+    .digest("hex");
+  const sigShort = signature.slice(0, 12);
+
+  const catRes = await commitFileToServerGitHub(
+    "public/data/catalog.json",
+    Buffer.from(catalogJson, "utf8").toString("base64"),
+    `sync(${actorRole}:${actorEmail}): update products [sig:${sigShort}]`
   );
+  if (catRes.committed) changedFilesCount += 1;
+
+  const catsRes = await commitFileToServerGitHub(
+    "public/data/categories.json",
+    Buffer.from(categoriesJson, "utf8").toString("base64"),
+    `sync(${actorRole}:${actorEmail}): update categories [sig:${sigShort}]`
+  );
+  if (catsRes.committed) changedFilesCount += 1;
+
+  const cfgRes = await commitFileToServerGitHub(
+    "public/data/store-config.json",
+    Buffer.from(configJson, "utf8").toString("base64"),
+    `sync(${actorRole}:${actorEmail}): update settings & theme [sig:${sigShort}]`
+  );
+  if (cfgRes.committed) changedFilesCount += 1;
+
+  // Write signed manifest only when at least one file actually changed
+  if (changedFilesCount > 0) {
+    const manifestJson = `${JSON.stringify(
+      {
+        signedBy: actorEmail,
+        role: actorRole,
+        signedAt,
+        payloadHash,
+        signature,
+      },
+      null,
+      2
+    )}\n`;
+    await commitFileToServerGitHub(
+      "public/data/cms-signature.json",
+      Buffer.from(manifestJson, "utf8").toString("base64"),
+      `sync(${actorRole}:${actorEmail}): record signature [sig:${sigShort}]`
+    );
+  }
 
   return {
     publishedPackages: nextPackages,
+    publishedCategories: categories,
     publishedConfig: nextConfig,
     uploadedImagesCount,
+    changedFilesCount,
+    signature,
   };
 }

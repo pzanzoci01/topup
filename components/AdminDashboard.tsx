@@ -3,29 +3,30 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
   ArrowSquareOutIcon,
   CheckCircleIcon,
   CheckIcon,
-  CloudArrowUpIcon,
   CopyIcon,
   DatabaseIcon,
   DiamondIcon,
   DownloadSimpleIcon,
   EnvelopeSimpleIcon,
-  GitBranchIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  FloppyDiskIcon,
   ListIcon,
   LockKeyIcon,
   MagnifyingGlassIcon,
   PackageIcon,
+  PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
   QrCodeIcon,
   ReceiptIcon,
-  ShieldCheckIcon,
   SignOutIcon,
   SpinnerGapIcon,
+  TagIcon,
   TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
@@ -36,10 +37,7 @@ import {
 } from "@phosphor-icons/react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
-import {
-  convertImageToWebP,
-  publishCatalogViaServerApi,
-} from "@/lib/githubCms";
+import { convertImageToWebP } from "@/lib/githubCms";
 import {
   exportDatabaseBackup,
   formatNpr,
@@ -48,54 +46,86 @@ import {
 import type {
   Order,
   OrderStatus,
-  PackageCategory,
+  ProductCategory,
   SafeTeamMember,
   StoreSettings,
+  ThemeDensity,
+  ThemeFont,
+  ThemeMode,
+  ThemeRadius,
   TopUpPackage,
 } from "@/lib/types";
 
 type AdminSection =
   | "orders"
-  | "packages"
+  | "products"
   | "qr"
+  | "appearance"
   | "team"
-  | "github"
   | "backup";
 type OrderFilter = "all" | OrderStatus;
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   orders: "Orders",
-  packages: "Packages",
-  qr: "QR & Gmail",
+  products: "Products",
+  qr: "QR & Email",
+  appearance: "Appearance",
   team: "Team & Admins",
-  github: "GitHub CMS",
   backup: "Backup",
 };
+
+const ACCENT_PRESETS = [
+  { name: "Cobalt", hex: "#2563eb" },
+  { name: "Sky", hex: "#0284c7" },
+  { name: "Emerald", hex: "#059669" },
+  { name: "Amber", hex: "#d97706" },
+  { name: "Crimson", hex: "#dc2626" },
+  { name: "Slate", hex: "#475569" },
+];
+
+const FONT_OPTIONS: { key: ThemeFont; label: string; sample: string }[] = [
+  { key: "geist", label: "Geist", sample: "Crisp technical sans" },
+  { key: "outfit", label: "Outfit", sample: "Modern geometric gaming" },
+  { key: "jakarta", label: "Plus Jakarta Sans", sample: "Balanced storefront" },
+  { key: "space", label: "Space Grotesk", sample: "Distinctive esports type" },
+];
+
+function slugifyCategory(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || `cat-${Date.now().toString(36)}`
+  );
+}
 
 export function AdminDashboard() {
   const {
     authChecked,
     nowMs,
     sessionUser,
-    cmsStatus,
     orders,
     packages,
+    categories,
     settings,
-    hasUnpublishedChanges,
+    hasPendingSync,
+    syncingNow,
     loginAdmin,
     logoutAdmin,
     setOrderStatus,
     removeOrder,
     updateSettings,
     updatePackages,
-    markCmsPublished,
+    updateCategories,
+    saveChanges,
     importBackup,
-    resetDemo,
   } = useStore();
 
   // Login form state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState("");
 
@@ -110,21 +140,17 @@ export function AdminDashboard() {
   const [rejectReason, setRejectReason] = useState("");
   const [copiedUid, setCopiedUid] = useState("");
 
-  // Settings form state
+  // Settings & Appearance draft state
   const [draftSettings, setDraftSettings] = useState<StoreSettings>(settings);
-  const [settingsSavedMsg, setSettingsSavedMsg] = useState("");
+  const [saveNotice, setSaveNotice] = useState<string>("");
 
-  // Publish status
-  const [publishing, setPublishing] = useState(false);
-  const [publishStatus, setPublishStatus] = useState<{
-    tone: "ok" | "error" | "info";
-    text: string;
-  } | null>(null);
-
-  // Add Product CMS form state
+  // Products & Categories CMS state
+  const [productCatFilter, setProductCatFilter] = useState<string>("all");
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [newPkgName, setNewPkgName] = useState("");
-  const [newPkgCategory, setNewPkgCategory] =
-    useState<PackageCategory>("diamonds");
+  const [newPkgCategory, setNewPkgCategory] = useState<string>(
+    categories[0]?.id || "free-fire-diamonds"
+  );
   const [newPkgNpr, setNewPkgNpr] = useState("");
   const [newPkgDelivery, setNewPkgDelivery] = useState("5–10 mins");
   const [newPkgImage, setNewPkgImage] = useState("");
@@ -159,6 +185,13 @@ export function AdminDashboard() {
 
   const canManageTeam =
     sessionUser?.role === "owner" || sessionUser?.role === "admin";
+
+  const showNotice = (msg: string) => {
+    setSaveNotice(msg);
+    setTimeout(() => {
+      setSaveNotice((prev) => (prev === msg ? "" : prev));
+    }, 3500);
+  };
 
   const fetchTeam = useCallback(async () => {
     setLoadingTeam(true);
@@ -206,6 +239,19 @@ export function AdminDashboard() {
     });
   }, [orders, statusFilter, searchQuery]);
 
+  const filteredProducts = useMemo(() => {
+    if (productCatFilter === "all") return packages;
+    return packages.filter((p) => p.category === productCatFilter);
+  }, [packages, productCatFilter]);
+
+  const categoryNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of categories) {
+      map.set(c.id, c.name);
+    }
+    return map;
+  }, [categories]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
@@ -223,12 +269,22 @@ export function AdminDashboard() {
   const handleSwitchSection = (sec: AdminSection) => {
     setActiveSection(sec);
     setMobileNavOpen(false);
-    if (sec === "qr") {
+    if (sec === "qr" || sec === "appearance") {
       setDraftSettings(settings);
     }
     if (sec === "team") {
       void fetchTeam();
     }
+  };
+
+  // Simple unified Save button (local-first + hourly/on-close signed sync)
+  const handleSimpleSave = async (override?: {
+    packages?: TopUpPackage[];
+    categories?: ProductCategory[];
+    settings?: StoreSettings;
+  }) => {
+    const res = await saveChanges(override);
+    showNotice(res.message);
   };
 
   const handleCopyUid = async (uid: string) => {
@@ -245,7 +301,7 @@ export function AdminDashboard() {
     setOrderStatus(
       order.id,
       "processing",
-      "Payment verified in Gmail and approved. Topping up Free Fire UID."
+      "Payment verified and approved. Crediting top-up now."
     );
   };
 
@@ -253,7 +309,7 @@ export function AdminDashboard() {
     setOrderStatus(
       order.id,
       "completed",
-      `${order.packageName} delivered to Free Fire UID ${order.playerUid}.`
+      `${order.packageName} delivered to ID ${order.playerUid}.`
     );
   };
 
@@ -270,7 +326,38 @@ export function AdminDashboard() {
     setRejectReason("");
   };
 
-  // ==================== PRODUCT CMS (AUTO-WEBP) ====================
+  // ==================== CATEGORIES MANAGER ====================
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newCategoryName.trim();
+    if (!label) return;
+    const id = slugifyCategory(label);
+    if (categories.some((c) => c.id === id)) {
+      showNotice("Category already exists.");
+      return;
+    }
+    const next = [...categories, { id, name: label }];
+    updateCategories(next, true);
+    setNewCategoryName("");
+    setNewPkgCategory(id);
+    await handleSimpleSave({ categories: next });
+  };
+
+  const handleDeleteCategory = async (catId: string) => {
+    const inUse = packages.some((p) => p.category === catId);
+    if (inUse) {
+      showNotice("Move or remove products in this category first.");
+      return;
+    }
+    const next = categories.filter((c) => c.id !== catId);
+    if (next.length === 0) return;
+    updateCategories(next, true);
+    if (productCatFilter === catId) setProductCatFilter("all");
+    if (newPkgCategory === catId) setNewPkgCategory(next[0].id);
+    await handleSimpleSave({ categories: next });
+  };
+
+  // ==================== PRODUCTS CMS (AUTO-WEBP) ====================
   const handleNewProductImage = async (file: File | undefined) => {
     if (!file) return;
     setConvertingNewImg(true);
@@ -309,7 +396,7 @@ export function AdminDashboard() {
     }
   };
 
-  const handleAddPackage = (e: React.FormEvent) => {
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const npr = Number(newPkgNpr);
     if (!newPkgName.trim() || !Number.isFinite(npr) || npr <= 0) return;
@@ -317,29 +404,27 @@ export function AdminDashboard() {
     const dm = digitsMatch ? Number(digitsMatch[0]) : 0;
 
     const created: TopUpPackage = {
-      id: `pkg-${Date.now().toString(36)}`,
+      id: `prod-${Date.now().toString(36)}`,
       name: newPkgName.trim(),
       diamonds: dm,
-      category: newPkgCategory,
+      category: newPkgCategory || categories[0]?.id || "free-fire-diamonds",
       priceNpr: npr,
       deliveryTime: newPkgDelivery.trim() || "5–10 mins",
       inStock: true,
       image: newPkgImage || "/images/freefire-diamonds/100-diamonds.webp",
     };
 
-    updatePackages([...packages, created], true);
+    const next = [...packages, created];
+    updatePackages(next, true);
     setNewPkgName("");
     setNewPkgNpr("");
     setNewPkgDelivery("5–10 mins");
     setNewPkgImage("");
     setNewPkgImageInfo("");
-    setPublishStatus({
-      tone: "info",
-      text: `Added "${created.name}" locally. Click Publish to GitHub to deploy live.`,
-    });
+    await handleSimpleSave({ packages: next });
   };
 
-  const handleSaveEditPackage = (e: React.FormEvent) => {
+  const handleSaveEditProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPkg || !editingPkg.name.trim() || editingPkg.priceNpr <= 0) {
       return;
@@ -348,31 +433,24 @@ export function AdminDashboard() {
     updatePackages(next, true);
     setEditingPkg(null);
     setEditImageInfo("");
-    setPublishStatus({
-      tone: "info",
-      text: `Updated "${editingPkg.name}" locally. Click Publish to GitHub to deploy live.`,
-    });
+    await handleSimpleSave({ packages: next });
   };
 
-  const handleToggleStock = (pkgId: string) => {
+  const handleToggleStock = async (pkgId: string) => {
     const next = packages.map((p) =>
       p.id === pkgId ? { ...p, inStock: !p.inStock } : p
     );
     updatePackages(next, true);
+    await handleSimpleSave({ packages: next });
   };
 
-  const handleDeletePackage = (pkgId: string) => {
-    updatePackages(
-      packages.filter((p) => p.id !== pkgId),
-      true
-    );
-    setPublishStatus({
-      tone: "info",
-      text: "Product removed locally. Click Publish to GitHub to update live store.",
-    });
+  const handleDeleteProduct = async (pkgId: string) => {
+    const next = packages.filter((p) => p.id !== pkgId);
+    updatePackages(next, true);
+    await handleSimpleSave({ packages: next });
   };
 
-  // ==================== QR & SETTINGS ====================
+  // ==================== QR, EMAIL & APPEARANCE ====================
   const handleQrUpload = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -380,72 +458,29 @@ export function AdminDashboard() {
       const next = { ...draftSettings, fonepayQrUrl: webp.dataUrl };
       setDraftSettings(next);
       updateSettings(next, true);
-      setSettingsSavedMsg(
-        "Fonepay QR converted to WebP locally. Publish to GitHub to push live."
-      );
+      showNotice("QR updated locally. Click Save to finalize.");
     } catch {
-      setSettingsSavedMsg("Could not process QR image.");
+      showNotice("Could not process QR image.");
     }
   };
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  const handleSaveSettingsForm = async (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings(draftSettings, true);
-    setSettingsSavedMsg(
-      "Settings saved locally. Click Publish to GitHub to update live storefront."
-    );
-    setTimeout(() => setSettingsSavedMsg(""), 4000);
+    await handleSimpleSave({ settings: draftSettings });
   };
 
-  // ==================== SERVER-SIDE GITHUB CMS PUBLISH ====================
-  const handlePublishToGitHub = async () => {
-    const configToPublish = activeSection === "qr" ? draftSettings : settings;
-    if (activeSection === "qr") {
-      updateSettings(draftSettings, true);
-    }
-
-    if (!cmsStatus?.configured) {
-      setPublishStatus({
-        tone: "error",
-        text: "Server GitHub env vars are not set yet. Open GitHub CMS in the sidebar for setup instructions.",
-      });
-      setActiveSection("github");
-      return;
-    }
-
-    setPublishing(true);
-    setPublishStatus({
-      tone: "info",
-      text: "Publishing WebP images and catalog via server GitHub API...",
-    });
-
-    try {
-      const result = await publishCatalogViaServerApi(
-        packages,
-        configToPublish
-      );
-      updatePackages(result.publishedPackages, false);
-      updateSettings(result.publishedConfig, false);
-      setDraftSettings(result.publishedConfig);
-      markCmsPublished();
-
-      setPublishStatus({
-        tone: "ok",
-        text: `Published to GitHub (${result.uploadedImagesCount} image${
-          result.uploadedImagesCount === 1 ? "" : "s"
-        } + catalog.json). Your host will redeploy in ~30 seconds.`,
-      });
-    } catch (err) {
-      setPublishStatus({
-        tone: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Publish failed. Verify server GitHub environment variables.",
-      });
-    } finally {
-      setPublishing(false);
-    }
+  const applyThemePatch = (patch: Partial<StoreSettings["theme"]>) => {
+    const next: StoreSettings = {
+      ...draftSettings,
+      theme: {
+        ...draftSettings.theme,
+        ...patch,
+      },
+    };
+    setDraftSettings(next);
+    // Live preview immediately in browser
+    updateSettings(next, true);
   };
 
   // ==================== TEAM & ADMINS ====================
@@ -490,7 +525,7 @@ export function AdminDashboard() {
     } catch {
       setTeamFeedback({
         tone: "error",
-        text: "Network error adding team member.",
+        text: "Network error adding account.",
       });
     } finally {
       setSubmittingTeam(false);
@@ -522,7 +557,7 @@ export function AdminDashboard() {
     } catch {
       setTeamFeedback({
         tone: "error",
-        text: "Network error removing team member.",
+        text: "Network error removing account.",
       });
     }
   };
@@ -553,89 +588,105 @@ export function AdminDashboard() {
   // ==================== LOADING AUTH CHECK ====================
   if (!authChecked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0d14] text-[#a3a9b8]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] text-[var(--text-secondary)]">
         <div className="flex items-center gap-2.5 text-sm">
-          <SpinnerGapIcon size={18} className="animate-spin text-[#60a5fa]" />
+          <SpinnerGapIcon size={18} className="animate-spin text-[var(--accent)]" />
           <span>Checking session...</span>
         </div>
       </div>
     );
   }
 
-  // ==================== SESSION LOGIN GATE ====================
+  // ==================== PROFESSIONAL ADMIN LOGIN ====================
   if (!sessionUser) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#0b0d14] text-[#eef0f5]">
-        <header className="h-16 border-b border-[rgba(238,240,245,0.08)] bg-[#0b0d14]">
-          <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563eb] text-[#eef0f5]">
-                <DiamondIcon size={16} weight="bold" />
-              </span>
-              <span className="text-base font-semibold text-[#eef0f5]">
-                KM TopUp Nepal
-              </span>
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.1)] bg-[#11141c] px-3 text-xs font-medium text-[#a3a9b8] transition-colors hover:text-[#eef0f5]"
-            >
-              <ArrowLeftIcon size={14} />
-              Storefront
-            </Link>
-          </div>
-        </header>
+      <div className="min-h-screen flex flex-col justify-between bg-[var(--bg-page)] text-[var(--text-primary)] px-4 py-8">
+        <div className="mx-auto w-full max-w-md flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center theme-control bg-[var(--accent)] text-white">
+              <DiamondIcon size={16} weight="bold" />
+            </span>
+            <span className="text-sm font-semibold text-[var(--text-primary)]">
+              {settings.brandName}
+            </span>
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeftIcon size={13} />
+            Back to store
+          </Link>
+        </div>
 
-        <main className="flex flex-1 items-center justify-center px-4 py-12">
-          <div className="w-full max-w-md rounded-2xl border border-[rgba(238,240,245,0.1)] bg-[#11141c] p-6 sm:p-8">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1a1e28] text-[#60a5fa] border border-[rgba(238,240,245,0.08)]">
+        <main className="mx-auto my-auto w-full max-w-md py-10">
+          <div className="theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-7 sm:p-8">
+            <div className="flex h-10 w-10 items-center justify-center theme-inner border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)]">
               <LockKeyIcon size={18} />
             </div>
 
-            <h1 className="mt-5 text-xl font-medium text-[#eef0f5]">
-              Admin &amp; staff sign in
+            <h1 className="mt-5 text-2xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+              Sign in
             </h1>
-            <p className="mt-1.5 text-sm text-[#a3a9b8]">
-              Signed HttpOnly session cookie. Closes automatically when you exit
-              the browser.
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+              Enter your email and password to access the control panel.
             </p>
 
-            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <form onSubmit={handleLogin} className="mt-7 space-y-4">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="admin-email" className="text-xs text-[#a3a9b8]">
-                  Email
+                <label
+                  htmlFor="admin-email"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Email address
                 </label>
                 <input
                   id="admin-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@kmtopupnepal.com"
-                  className="w-full h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                  placeholder="name@company.com"
+                  className="w-full h-11 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="admin-password"
-                  className="text-xs text-[#a3a9b8]"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
                 >
                   Password
                 </label>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  className="w-full h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
-                />
+                <div className="relative">
+                  <input
+                    id="admin-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full h-11 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] pl-3.5 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    {showPassword ? (
+                      <EyeSlashIcon size={16} />
+                    ) : (
+                      <EyeIcon size={16} />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {loginError && (
-                <div className="rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 p-3 text-xs text-[#e5484d]">
+                <div className="theme-control border border-[#e5484d]/30 bg-[#e5484d]/10 px-3.5 py-2.5 text-xs text-[#e5484d]">
                   {loginError}
                 </div>
               )}
@@ -643,41 +694,25 @@ export function AdminDashboard() {
               <button
                 type="submit"
                 disabled={loggingIn}
-                className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[#eef0f5] text-sm font-medium text-[#0b0d14] transition-colors hover:bg-white disabled:opacity-60 active:scale-[0.98]"
+                className="mt-2 w-full h-11 inline-flex items-center justify-center gap-2 theme-control bg-[var(--btn-primary-bg)] text-sm font-medium text-[var(--btn-primary-text)] transition-opacity hover:opacity-90 disabled:opacity-60 active:scale-[0.99]"
               >
-                {loggingIn && <SpinnerGapIcon size={15} className="animate-spin" />}
+                {loggingIn && (
+                  <SpinnerGapIcon size={15} className="animate-spin" />
+                )}
                 {loggingIn ? "Signing in..." : "Sign in"}
               </button>
             </form>
-
-            {process.env.NODE_ENV === "development" && (
-              <div className="mt-6 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4 text-xs">
-                <p className="font-medium text-[#a3a9b8]">
-                  Local dev default owner
-                </p>
-                <div className="mt-1.5 space-y-0.5 font-mono text-[#7a8296]">
-                  <p>admin@kmtopupnepal.com</p>
-                  <p>kmadmin123</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail("admin@kmtopupnepal.com");
-                    setPassword("kmadmin123");
-                  }}
-                  className="mt-3 rounded-md border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-1.5 text-xs font-medium text-[#eef0f5] hover:border-[#2563eb]"
-                >
-                  Fill dev login
-                </button>
-              </div>
-            )}
           </div>
         </main>
+
+        <p className="text-center text-xs text-[var(--text-muted)]">
+          Authorized personnel only · {settings.brandName}
+        </p>
       </div>
     );
   }
 
-  // ==================== SIDEBAR NAVIGATION ITEMS ====================
+  // ==================== SIDEBAR NAVIGATION ====================
   const storeNavItems: {
     key: AdminSection;
     label: string;
@@ -691,15 +726,20 @@ export function AdminDashboard() {
       count: stats.pending > 0 ? String(stats.pending) : undefined,
     },
     {
-      key: "packages",
-      label: "Packages",
+      key: "products",
+      label: "Products",
       icon: PackageIcon,
       count: String(packages.length),
     },
     {
       key: "qr",
-      label: "QR & Gmail",
+      label: "QR & Email",
       icon: QrCodeIcon,
+    },
+    {
+      key: "appearance",
+      label: "Appearance",
+      icon: PaletteIcon,
     },
   ];
 
@@ -707,18 +747,11 @@ export function AdminDashboard() {
     key: AdminSection;
     label: string;
     icon: typeof UsersIcon;
-    dot?: boolean;
   }[] = [
     {
       key: "team",
       label: "Team & Admins",
       icon: UsersIcon,
-    },
-    {
-      key: "github",
-      label: "GitHub CMS",
-      icon: GitBranchIcon,
-      dot: cmsStatus?.configured,
     },
     {
       key: "backup",
@@ -728,30 +761,28 @@ export function AdminDashboard() {
   ];
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#07080d] border-r border-[rgba(238,240,245,0.08)]">
-      {/* Sidebar Brand */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-[rgba(238,240,245,0.08)]">
+    <div className="flex h-full flex-col bg-[var(--bg-deep)] border-r border-[var(--border-hairline)]">
+      <div className="flex h-14 items-center justify-between px-4 border-b border-[var(--border-hairline)]">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#2563eb] text-[#eef0f5]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent)] text-white">
             <DiamondIcon size={14} weight="bold" />
           </span>
-          <span className="text-sm font-semibold text-[#eef0f5]">
-            KM TopUp
+          <span className="text-sm font-semibold text-[var(--text-primary)]">
+            {settings.brandName}
           </span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Close sidebar"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#7a8296] hover:text-[#eef0f5] lg:hidden"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] lg:hidden"
         >
           <XIcon size={16} />
         </button>
       </div>
 
-      {/* Navigation Groups */}
       <nav aria-label="Admin sidebar" className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="px-2.5 pb-2 text-xs text-[#7a8296]">Store</p>
+        <p className="px-2.5 pb-2 text-xs text-[var(--text-muted)]">Store</p>
         <div className="space-y-1">
           {storeNavItems.map((item) => {
             const Icon = item.icon;
@@ -761,21 +792,25 @@ export function AdminDashboard() {
                 key={item.key}
                 type="button"
                 onClick={() => handleSwitchSection(item.key)}
-                className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors duration-150 ${
+                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${
                   active
-                    ? "bg-[#1a1e28] text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "text-[#a3a9b8] hover:bg-[#11141c] hover:text-[#eef0f5]"
+                    ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
                     size={16}
-                    className={active ? "text-[#eef0f5]" : "text-[#7a8296]"}
+                    className={
+                      active
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)]"
+                    }
                   />
                   <span>{item.label}</span>
                 </span>
                 {item.count && (
-                  <span className="font-mono text-xs text-[#7a8296] tabular-nums">
+                  <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                     {item.count}
                   </span>
                 )}
@@ -784,7 +819,9 @@ export function AdminDashboard() {
           })}
         </div>
 
-        <p className="mt-6 px-2.5 pb-2 text-xs text-[#7a8296]">System</p>
+        <p className="mt-6 px-2.5 pb-2 text-xs text-[var(--text-muted)]">
+          System
+        </p>
         <div className="space-y-1">
           {systemNavItems.map((item) => {
             const Icon = item.icon;
@@ -794,44 +831,41 @@ export function AdminDashboard() {
                 key={item.key}
                 type="button"
                 onClick={() => handleSwitchSection(item.key)}
-                className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors duration-150 ${
+                className={`flex h-9 w-full items-center justify-between theme-control px-2.5 text-sm transition-colors duration-150 ${
                   active
-                    ? "bg-[#1a1e28] text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "text-[#a3a9b8] hover:bg-[#11141c] hover:text-[#eef0f5]"
+                    ? "bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
                     size={16}
-                    className={active ? "text-[#eef0f5]" : "text-[#7a8296]"}
+                    className={
+                      active
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)]"
+                    }
                   />
                   <span>{item.label}</span>
                 </span>
-                {item.dot !== undefined && (
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      item.dot ? "bg-[#4cc38a]" : "bg-[#7a8296]"
-                    }`}
-                  />
-                )}
               </button>
             );
           })}
         </div>
       </nav>
 
-      {/* Sidebar Footer: Active User + Storefront + Sign Out */}
-      <div className="border-t border-[rgba(238,240,245,0.08)] p-3 space-y-2">
-        <div className="rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] px-3 py-2.5">
+      {/* Sidebar Footer */}
+      <div className="border-t border-[var(--border-hairline)] p-3 space-y-2">
+        <div className="theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-xs font-medium text-[#eef0f5]">
+            <p className="truncate text-xs font-medium text-[var(--text-primary)]">
               {sessionUser.name}
             </p>
-            <span className="rounded bg-[#1a1e28] px-1.5 py-0.5 font-mono text-[10px] text-[#60a5fa] capitalize">
+            <span className="rounded bg-[var(--bg-raised)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-ink)] capitalize">
               {sessionUser.role}
             </span>
           </div>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-[#7a8296]">
+          <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
             {sessionUser.email}
           </p>
         </div>
@@ -839,7 +873,7 @@ export function AdminDashboard() {
         <div className="grid grid-cols-2 gap-1.5">
           <Link
             href="/"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-xs text-[#a3a9b8] transition-colors hover:text-[#eef0f5]"
+            className="inline-flex h-8 items-center justify-center gap-1.5 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeftIcon size={13} />
             Store
@@ -847,7 +881,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => void logoutAdmin()}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-xs text-[#e5484d] transition-colors hover:border-[#e5484d]/40"
+            className="inline-flex h-8 items-center justify-center gap-1.5 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[#e5484d] hover:border-[#e5484d]/40"
           >
             <SignOutIcon size={13} />
             Sign out
@@ -857,15 +891,15 @@ export function AdminDashboard() {
     </div>
   );
 
-  // ==================== AUTHENTICATED SIDEBAR APP SHELL ====================
+  // ==================== MAIN AUTHENTICATED SHELL ====================
   return (
-    <div className="min-h-screen flex bg-[#0b0d14] text-[#eef0f5]">
-      {/* Desktop Fixed Sidebar (248px) */}
+    <div className="min-h-screen flex bg-[var(--bg-page)] text-[var(--text-primary)]">
+      {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Slide-Over Sidebar */}
+      {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden bg-black/70 backdrop-blur-xs"
@@ -877,94 +911,110 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Main Fluid Content Column */}
+      {/* Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top Bar (56px) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[rgba(238,240,245,0.08)] bg-[#0b0d14]/95 px-4 sm:px-6 backdrop-blur-md">
+        {/* Top Bar with Simple Save Button (no GitHub branding) */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/95 px-4 sm:px-6 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open menu"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.1)] bg-[#11141c] text-[#a3a9b8] lg:hidden"
+              className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-secondary)] lg:hidden"
             >
               <ListIcon size={16} />
             </button>
-            <h1 className="text-base font-medium text-[#eef0f5] truncate">
+            <h1 className="text-base font-medium text-[var(--text-primary)] truncate">
               {SECTION_TITLES[activeSection]}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
+              {syncingNow
+                ? "Syncing..."
+                : hasPendingSync
+                ? "Saved locally"
+                : "Up to date"}
+            </span>
             <button
               type="button"
-              onClick={handlePublishToGitHub}
-              disabled={publishing}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors ${
-                hasUnpublishedChanges
-                  ? "bg-[#2563eb] text-[#eef0f5] hover:bg-[#1d4ed8]"
-                  : "border border-[rgba(238,240,245,0.12)] bg-[#11141c] text-[#eef0f5] hover:border-[#2563eb]"
-              }`}
+              onClick={() =>
+                void handleSimpleSave(
+                  activeSection === "qr" || activeSection === "appearance"
+                    ? { settings: draftSettings }
+                    : undefined
+                )
+              }
+              disabled={syncingNow}
+              className="inline-flex h-8 items-center gap-1.5 theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {publishing ? (
-                <SpinnerGapIcon size={14} className="animate-spin" />
+              {syncingNow ? (
+                <SpinnerGapIcon size={13} className="animate-spin" />
               ) : (
-                <CloudArrowUpIcon size={14} />
+                <FloppyDiskIcon size={14} />
               )}
-              <span>
-                {publishing ? "Publishing..." : "Publish to GitHub"}
-              </span>
+              Save
             </button>
           </div>
         </header>
 
-        {/* Page Body */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
-          {/* Global Publish Status Banner */}
-          {publishStatus && (
-            <div
-              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
-                publishStatus.tone === "ok"
-                  ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
-                  : publishStatus.tone === "error"
-                  ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d]"
-                  : "border-[#2563eb]/35 bg-[#2563eb]/10 text-[#60a5fa]"
-              }`}
-            >
-              <span>{publishStatus.text}</span>
+          {saveNotice && (
+            <div className="flex items-center justify-between gap-3 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-3 text-xs text-[var(--text-primary)]">
+              <span>{saveNotice}</span>
               <button
                 type="button"
-                onClick={() => setPublishStatus(null)}
-                aria-label="Dismiss message"
-                className="shrink-0 opacity-75 hover:opacity-100"
+                onClick={() => setSaveNotice("")}
+                aria-label="Dismiss"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <XIcon size={14} />
               </button>
             </div>
           )}
 
-          {/* ==================== SECTION 1: ORDERS ==================== */}
+          {/* ==================== 1. ORDERS ==================== */}
           {activeSection === "orders" && (
             <div className="space-y-6">
-              {/* Compact Stat Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 {[
-                  { label: "Total orders", value: String(stats.total), tone: "text-[#eef0f5]" },
-                  { label: "Pending", value: String(stats.pending), tone: "text-[#e5a93c]" },
-                  { label: "Processing", value: String(stats.processing), tone: "text-[#60a5fa]" },
-                  { label: "Completed", value: String(stats.completedCount), tone: "text-[#4cc38a]" },
+                  {
+                    label: "Total orders",
+                    value: String(stats.total),
+                    tone: "text-[var(--text-primary)]",
+                  },
+                  {
+                    label: "Pending",
+                    value: String(stats.pending),
+                    tone: "text-[#e5a93c]",
+                  },
+                  {
+                    label: "Processing",
+                    value: String(stats.processing),
+                    tone: "text-[var(--accent-ink)]",
+                  },
+                  {
+                    label: "Completed",
+                    value: String(stats.completedCount),
+                    tone: "text-[#4cc38a]",
+                  },
                   {
                     label: "Verified revenue",
                     value: formatNpr(stats.completedRevenue),
-                    tone: "text-[#eef0f5]",
+                    tone: "text-[var(--text-primary)]",
                     span: "col-span-2 lg:col-span-1",
                   },
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className={`rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-4 ${stat.span || ""}`}
+                    className={`theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 ${
+                      stat.span || ""
+                    }`}
                   >
-                    <p className="text-xs text-[#7a8296]">{stat.label}</p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {stat.label}
+                    </p>
                     <p
                       className={`mt-2 font-mono text-2xl font-medium tabular-nums ${stat.tone}`}
                     >
@@ -974,19 +1024,18 @@ export function AdminDashboard() {
                 ))}
               </div>
 
-              {/* Search & Filter Row */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
                   <MagnifyingGlassIcon
                     size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7a8296]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                   />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search Order ID, UID, name, phone, or ref"
-                    className="w-full h-10 rounded-lg border border-[rgba(238,240,245,0.1)] bg-[#11141c] pl-10 pr-4 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                    className="w-full h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
 
@@ -1004,10 +1053,10 @@ export function AdminDashboard() {
                       key={pill.key}
                       type="button"
                       onClick={() => setStatusFilter(pill.key)}
-                      className={`h-8 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
                         statusFilter === pill.key
-                          ? "border-[#2563eb] bg-[#2563eb]/15 text-[#eef0f5]"
-                          : "border-[rgba(238,240,245,0.08)] bg-[#11141c] text-[#a3a9b8] hover:text-[#eef0f5]"
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {pill.label}
@@ -1016,10 +1065,11 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Orders List */}
               {filteredOrders.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[rgba(238,240,245,0.1)] bg-[#11141c] py-14 text-center">
-                  <p className="text-sm text-[#a3a9b8]">No matching orders</p>
+                <div className="theme-inner border border-dashed border-[var(--border-strong)] bg-[var(--bg-card)] py-14 text-center">
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    No matching orders
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1031,28 +1081,30 @@ export function AdminDashboard() {
                     return (
                       <article
                         key={order.id}
-                        className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-4 sm:p-5"
+                        className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-5"
                       >
                         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
                             <div>
-                              <p className="text-xs text-[#7a8296]">Order ID</p>
-                              <p className="mt-0.5 font-mono text-sm font-medium text-[#60a5fa] tabular-nums">
+                              <p className="text-xs text-[var(--text-muted)]">
+                                Order ID
+                              </p>
+                              <p className="mt-0.5 font-mono text-sm font-medium text-[var(--accent-ink)] tabular-nums">
                                 {order.id}
                               </p>
                               <div className="mt-2 flex items-center gap-2">
                                 <StatusBadge status={order.status} compact />
-                                <span className="font-mono text-[11px] text-[#7a8296]">
+                                <span className="font-mono text-[11px] text-[var(--text-muted)]">
                                   {formatRelativeTime(order.createdAt, nowMs)}
                                 </span>
                               </div>
                             </div>
 
                             <div>
-                              <p className="text-xs text-[#7a8296]">
+                              <p className="text-xs text-[var(--text-muted)]">
                                 Customer &amp; phone
                               </p>
-                              <p className="mt-0.5 text-sm font-medium text-[#eef0f5]">
+                              <p className="mt-0.5 text-sm font-medium text-[var(--text-primary)]">
                                 {order.customerName}
                               </p>
                               <a
@@ -1071,17 +1123,17 @@ export function AdminDashboard() {
                             </div>
 
                             <div>
-                              <p className="text-xs text-[#7a8296]">
-                                Free Fire Player ID
+                              <p className="text-xs text-[var(--text-muted)]">
+                                Player ID
                               </p>
                               <div className="mt-0.5 flex items-center gap-2">
-                                <span className="font-mono text-sm font-medium text-[#eef0f5] tabular-nums">
+                                <span className="font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
                                   {order.playerUid}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleCopyUid(order.playerUid)}
-                                  className="inline-flex items-center gap-1 rounded border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-1.5 py-0.5 text-[11px] text-[#a3a9b8] hover:text-[#eef0f5]"
+                                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--bg-raised)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                 >
                                   {copiedUid === order.playerUid ? (
                                     <>
@@ -1096,43 +1148,43 @@ export function AdminDashboard() {
                                   )}
                                 </button>
                               </div>
-                              <p className="mt-1 text-xs text-[#a3a9b8]">
+                              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                                 {order.packageName}
                                 {order.playerIgn ? ` · ${order.playerIgn}` : ""}
                               </p>
                             </div>
 
                             <div>
-                              <p className="text-xs text-[#7a8296]">
+                              <p className="text-xs text-[var(--text-muted)]">
                                 Amount &amp; reference
                               </p>
-                              <p className="mt-0.5 font-mono text-sm font-medium text-[#eef0f5] tabular-nums">
+                              <p className="mt-0.5 font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
                                 {formatNpr(order.amountNpr)}
                               </p>
-                              <p className="mt-1 font-mono text-xs text-[#a3a9b8] break-all">
+                              <p className="mt-1 font-mono text-xs text-[var(--text-secondary)] break-all">
                                 {order.transactionRef}
                               </p>
-                              <p className="mt-1 text-[11px] text-[#7a8296] truncate">
+                              <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                                 Receipt: {order.screenshotFileName}
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 border-t border-[rgba(238,240,245,0.08)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-5">
+                          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-5">
                             <a
                               href={gmailSearchUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 text-xs font-medium text-[#eef0f5] hover:border-[#2563eb]"
+                              className="inline-flex h-9 items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                             >
                               <EnvelopeSimpleIcon
                                 size={14}
-                                className="text-[#60a5fa]"
+                                className="text-[var(--accent-ink)]"
                               />
                               Gmail receipt
                               <ArrowSquareOutIcon
                                 size={12}
-                                className="text-[#7a8296]"
+                                className="text-[var(--text-muted)]"
                               />
                             </a>
 
@@ -1141,7 +1193,7 @@ export function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleApprove(order)}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563eb] px-3.5 text-xs font-medium text-[#eef0f5] hover:bg-[#1d4ed8]"
+                                  className="inline-flex h-9 items-center gap-1.5 theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white hover:opacity-90"
                                 >
                                   <CheckIcon size={14} />
                                   Approve
@@ -1152,7 +1204,7 @@ export function AdminDashboard() {
                                     setRejectTarget(order);
                                     setRejectReason("");
                                   }}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 text-xs font-medium text-[#e5484d] hover:bg-[#e5484d]/20"
+                                  className="inline-flex h-9 items-center gap-1.5 theme-control border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 text-xs font-medium text-[#e5484d] hover:bg-[#e5484d]/20"
                                 >
                                   <XCircleIcon size={14} />
                                   Reject
@@ -1165,7 +1217,7 @@ export function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleComplete(order)}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#4cc38a] px-3.5 text-xs font-medium text-[#07080d] hover:opacity-90"
+                                  className="inline-flex h-9 items-center gap-1.5 theme-control bg-[#4cc38a] px-3.5 text-xs font-medium text-[#07080d] hover:opacity-90"
                                 >
                                   <CheckCircleIcon size={14} weight="fill" />
                                   Mark completed
@@ -1176,7 +1228,7 @@ export function AdminDashboard() {
                                     setRejectTarget(order);
                                     setRejectReason("");
                                   }}
-                                  className="inline-flex h-9 items-center rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#e5484d]"
+                                  className="inline-flex h-9 items-center theme-control border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#e5484d]"
                                 >
                                   Reject
                                 </button>
@@ -1189,7 +1241,7 @@ export function AdminDashboard() {
                                 type="button"
                                 onClick={() => removeOrder(order.id)}
                                 aria-label="Delete order"
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] text-[#7a8296] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                                className="inline-flex h-9 w-9 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
                               >
                                 <TrashIcon size={14} />
                               </button>
@@ -1198,9 +1250,9 @@ export function AdminDashboard() {
                         </div>
 
                         {order.statusNote && (
-                          <p className="mt-3 border-t border-[rgba(238,240,245,0.06)] pt-2.5 text-xs text-[#7a8296]">
+                          <p className="mt-3 border-t border-[var(--border-hairline)] pt-2.5 text-xs text-[var(--text-muted)]">
                             Note:{" "}
-                            <span className="text-[#a3a9b8]">
+                            <span className="text-[var(--text-secondary)]">
                               {order.statusNote}
                             </span>
                           </p>
@@ -1213,19 +1265,82 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ==================== SECTION 2: PACKAGES CMS ==================== */}
-          {activeSection === "packages" && (
+          {/* ==================== 2. PRODUCTS & CATEGORIES ==================== */}
+          {activeSection === "products" && (
             <div className="space-y-6">
+              {/* Categories Manager */}
+              <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <TagIcon size={17} className="text-[var(--accent-ink)]" />
+                    <h2 className="text-base font-medium text-[var(--text-primary)]">
+                      Categories
+                    </h2>
+                  </div>
+
+                  <form
+                    onSubmit={handleAddCategory}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="New category (e.g. Roblox Robux)"
+                      className="h-9 w-56 sm:w-64 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex h-9 items-center gap-1 theme-control bg-[var(--btn-primary-bg)] px-3 text-xs font-medium text-[var(--btn-primary-text)] hover:opacity-90"
+                    >
+                      <PlusIcon size={14} />
+                      Add
+                    </button>
+                  </form>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {categories.map((cat) => {
+                    const count = packages.filter(
+                      (p) => p.category === cat.id
+                    ).length;
+                    return (
+                      <div
+                        key={cat.id}
+                        className="inline-flex items-center gap-2 theme-control border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs"
+                      >
+                        <span className="text-[var(--text-primary)]">
+                          {cat.name}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {count}
+                        </span>
+                        {count === 0 && categories.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteCategory(cat.id)}
+                            aria-label={`Remove ${cat.name}`}
+                            className="text-[var(--text-muted)] hover:text-[#e5484d]"
+                          >
+                            <XIcon size={12} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Add Product Form */}
               <form
-                onSubmit={handleAddPackage}
-                className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5"
+                onSubmit={handleAddProduct}
+                className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5"
               >
-                <h2 className="text-base font-medium text-[#eef0f5]">
+                <h2 className="text-base font-medium text-[var(--text-primary)]">
                   Add product
                 </h2>
-                <p className="mt-1 text-xs text-[#7a8296]">
-                  Images convert automatically to WebP in the browser before
-                  publishing.
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Uploaded images convert to WebP automatically in your browser.
                 </p>
 
                 <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -1243,7 +1358,7 @@ export function AdminDashboard() {
                       type="button"
                       onClick={() => newPkgFileRef.current?.click()}
                       disabled={convertingNewImg}
-                      className="flex w-full aspect-square max-w-[172px] flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-[rgba(238,240,245,0.16)] bg-[#0b0d14] text-center transition-colors hover:border-[#2563eb]"
+                      className="flex w-full aspect-square max-w-[172px] flex-col items-center justify-center gap-2 overflow-hidden theme-inner border border-dashed border-[var(--border-strong)] bg-[var(--bg-page)] text-center transition-colors hover:border-[var(--accent)]"
                     >
                       {newPkgImage ? (
                         <img
@@ -1255,9 +1370,9 @@ export function AdminDashboard() {
                         <>
                           <UploadSimpleIcon
                             size={18}
-                            className="text-[#a3a9b8]"
+                            className="text-[var(--text-secondary)]"
                           />
-                          <span className="px-3 text-xs text-[#a3a9b8]">
+                          <span className="px-3 text-xs text-[var(--text-secondary)]">
                             {convertingNewImg
                               ? "Converting..."
                               : "Upload image (auto WebP)"}
@@ -1274,7 +1389,7 @@ export function AdminDashboard() {
 
                   <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">
+                      <label className="text-xs text-[var(--text-secondary)]">
                         Product name *
                       </label>
                       <input
@@ -1282,13 +1397,13 @@ export function AdminDashboard() {
                         required
                         value={newPkgName}
                         onChange={(e) => setNewPkgName(e.target.value)}
-                        placeholder="Weekly Membership"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        placeholder="e.g. 660 UC, 500 MLBB Diamonds, Spotify 1M"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">
+                      <label className="text-xs text-[var(--text-secondary)]">
                         Price (NPR) *
                       </label>
                       <input
@@ -1297,13 +1412,30 @@ export function AdminDashboard() {
                         min={1}
                         value={newPkgNpr}
                         onChange={(e) => setNewPkgNpr(e.target.value)}
-                        placeholder="215"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 font-mono text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        placeholder="460"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Category
+                      </label>
+                      <select
+                        value={newPkgCategory}
+                        onChange={(e) => setNewPkgCategory(e.target.value)}
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-[var(--text-secondary)]">
                         Delivery time
                       </label>
                       <input
@@ -1311,78 +1443,93 @@ export function AdminDashboard() {
                         value={newPkgDelivery}
                         onChange={(e) => setNewPkgDelivery(e.target.value)}
                         placeholder="5–10 mins"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">Category</label>
-                      <select
-                        value={newPkgCategory}
-                        onChange={(e) =>
-                          setNewPkgCategory(e.target.value as PackageCategory)
-                        }
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
-                      >
-                        <option value="diamonds">Diamonds</option>
-                        <option value="memberships">Membership</option>
-                        <option value="passes">Pass</option>
-                      </select>
                     </div>
 
                     <div className="sm:col-span-2 pt-1">
                       <button
                         type="submit"
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#eef0f5] px-5 text-sm font-medium text-[#0b0d14] hover:bg-white"
+                        className="inline-flex h-10 items-center gap-1.5 theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90"
                       >
                         <PlusIcon size={15} />
-                        Add product
+                        Add &amp; Save
                       </button>
                     </div>
                   </div>
                 </div>
               </form>
 
+              {/* Category Filter Row */}
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setProductCatFilter("all")}
+                  className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
+                    productCatFilter === "all"
+                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  All ({packages.length})
+                </button>
+                {categories.map((cat) => {
+                  const count = packages.filter(
+                    (p) => p.category === cat.id
+                  ).length;
+                  if (count === 0) return null;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setProductCatFilter(cat.id)}
+                      className={`h-8 theme-control border px-3 text-xs font-medium transition-colors ${
+                        productCatFilter === cat.id
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {cat.name} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Product Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {packages.map((pkg) => (
+                {filteredProducts.map((pkg) => (
                   <div
                     key={pkg.id}
-                    className="flex flex-col justify-between rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-4"
+                    className="flex flex-col justify-between theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4"
                   >
                     <div className="flex items-start gap-3.5">
                       <img
                         src={pkg.image}
                         alt={pkg.name}
-                        className="h-16 w-16 rounded-xl object-cover border border-[rgba(238,240,245,0.1)] bg-[#07080d] shrink-0"
+                        className="h-16 w-16 theme-control object-cover border border-[var(--border-hairline)] bg-[var(--bg-deep)] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-medium text-[#eef0f5] truncate">
-                            {pkg.name}
-                          </p>
-                          {pkg.image.startsWith("data:") && (
-                            <span className="shrink-0 rounded bg-[#2563eb]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#60a5fa]">
-                              Draft WebP
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 font-mono text-sm font-medium text-[#eef0f5] tabular-nums">
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                          {pkg.name}
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
                           {formatNpr(pkg.priceNpr)}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#7a8296]">
-                          {pkg.deliveryTime} · {pkg.category}
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
+                          {categoryNameMap.get(pkg.category) || pkg.category} ·{" "}
+                          {pkg.deliveryTime}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[rgba(238,240,245,0.08)] pt-3">
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
                       <button
                         type="button"
-                        onClick={() => handleToggleStock(pkg.id)}
-                        className={`h-8 rounded-md border px-2.5 text-xs font-medium ${
+                        onClick={() => void handleToggleStock(pkg.id)}
+                        className={`h-8 theme-control border px-2.5 text-xs font-medium ${
                           pkg.inStock
                             ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
-                            : "border-[rgba(238,240,245,0.1)] bg-[#1a1e28] text-[#7a8296]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-muted)]"
                         }`}
                       >
                         {pkg.inStock ? "Visible" : "Hidden"}
@@ -1395,16 +1542,16 @@ export function AdminDashboard() {
                             setEditingPkg({ ...pkg });
                             setEditImageInfo("");
                           }}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-2.5 text-xs font-medium text-[#eef0f5] hover:border-[#2563eb]"
+                          className="inline-flex h-8 items-center gap-1 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                         >
                           <PencilSimpleIcon size={13} />
                           Edit
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeletePackage(pkg.id)}
+                          onClick={() => void handleDeleteProduct(pkg.id)}
                           aria-label={`Delete ${pkg.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-md border border-[rgba(238,240,245,0.08)] text-[#7a8296] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                          className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
                         >
                           <TrashIcon size={14} />
                         </button>
@@ -1416,21 +1563,21 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ==================== SECTION 3: QR & GMAIL ==================== */}
+          {/* ==================== 3. QR & EMAIL ==================== */}
           {activeSection === "qr" && (
             <form
-              onSubmit={handleSaveSettings}
+              onSubmit={handleSaveSettingsForm}
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
-              <div className="lg:col-span-5 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5">
-                <h2 className="text-base font-medium text-[#eef0f5]">
+              <div className="lg:col-span-5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                <h2 className="text-base font-medium text-[var(--text-primary)]">
                   Fonepay QR code
                 </h2>
-                <p className="mt-1 text-xs text-[#7a8296]">
-                  Auto-converted to WebP and committed on publish.
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Converted to WebP automatically and synced cleanly.
                 </p>
 
-                <div className="mt-4 flex flex-col items-center rounded-xl bg-white p-4">
+                <div className="mt-4 flex flex-col items-center theme-inner bg-white p-4">
                   <img
                     src={draftSettings.fonepayQrUrl}
                     alt="Current Fonepay QR"
@@ -1448,21 +1595,21 @@ export function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => fonepayFileRef.current?.click()}
-                  className="mt-4 w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.12)] text-xs font-medium text-[#eef0f5] hover:border-[#2563eb]"
+                  className="mt-4 w-full h-10 inline-flex items-center justify-center gap-2 theme-control bg-[var(--bg-raised)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
                   <UploadSimpleIcon size={15} />
                   Upload Fonepay QR
                 </button>
               </div>
 
-              <div className="lg:col-span-7 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5 sm:p-6 space-y-4">
-                <h2 className="text-base font-medium text-[#eef0f5]">
-                  Gmail receipts &amp; store contact
+              <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
+                <h2 className="text-base font-medium text-[var(--text-primary)]">
+                  Receipt emails &amp; store contact
                 </h2>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-[#a3a9b8]">
-                    Receiving Gmail for payment screenshots
+                  <label className="text-xs text-[var(--text-secondary)]">
+                    Primary receiving email (Gmail)
                   </label>
                   <input
                     type="email"
@@ -1474,17 +1621,35 @@ export function AdminDashboard() {
                       })
                     }
                     placeholder="kmtopupnepal@gmail.com"
-                    className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                    className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
-                  <p className="text-[11px] text-[#7a8296]">
-                    Screenshots are sent straight to Gmail via FormSubmit and
-                    never stored on the site.
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs text-[var(--text-secondary)]">
+                    Optional CC emails (staff or partners)
+                  </label>
+                  <input
+                    type="text"
+                    value={draftSettings.optionalEmails}
+                    onChange={(e) =>
+                      setDraftSettings({
+                        ...draftSettings,
+                        optionalEmails: e.target.value,
+                      })
+                    }
+                    placeholder="staff1@gmail.com, staff2@gmail.com"
+                    className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Separate multiple emails with commas. Copies of every order
+                    and payment screenshot are sent to these addresses too.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs text-[#a3a9b8]">
+                    <label className="text-xs text-[var(--text-secondary)]">
                       Merchant display name
                     </label>
                     <input
@@ -1496,11 +1661,11 @@ export function AdminDashboard() {
                           fonepayMerchantName: e.target.value,
                         })
                       }
-                      className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                      className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs text-[#a3a9b8]">
+                    <label className="text-xs text-[var(--text-secondary)]">
                       Support hours
                     </label>
                     <input
@@ -1512,14 +1677,14 @@ export function AdminDashboard() {
                           supportHours: e.target.value,
                         })
                       }
-                      className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                      className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs text-[#a3a9b8]">
+                    <label className="text-xs text-[var(--text-secondary)]">
                       Support phone number
                     </label>
                     <input
@@ -1531,11 +1696,11 @@ export function AdminDashboard() {
                           phoneNumber: e.target.value,
                         })
                       }
-                      className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 font-mono text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                      className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs text-[#a3a9b8]">
+                    <label className="text-xs text-[var(--text-secondary)]">
                       WhatsApp number
                     </label>
                     <input
@@ -1547,13 +1712,13 @@ export function AdminDashboard() {
                           whatsappNumber: e.target.value,
                         })
                       }
-                      className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 font-mono text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                      className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-[#a3a9b8]">
+                  <label className="text-xs text-[var(--text-secondary)]">
                     Checkout QR instructions
                   </label>
                   <textarea
@@ -1565,80 +1730,303 @@ export function AdminDashboard() {
                         fonepayMerchantHint: e.target.value,
                       })
                     }
-                    className="rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 py-2 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                    className="theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
 
-                {settingsSavedMsg && (
-                  <p className="text-xs text-[#4cc38a]">{settingsSavedMsg}</p>
-                )}
-
-                <div className="flex flex-wrap gap-3 pt-1">
+                <div className="pt-1">
                   <button
                     type="submit"
-                    className="inline-flex h-10 items-center rounded-lg bg-[#eef0f5] px-5 text-sm font-medium text-[#0b0d14] hover:bg-white"
+                    className="inline-flex h-10 items-center gap-2 theme-control bg-[var(--accent)] px-5 text-sm font-medium text-white hover:opacity-90"
                   >
-                    Save locally
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePublishToGitHub}
-                    disabled={publishing}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2563eb] px-5 text-sm font-medium text-[#eef0f5] hover:bg-[#1d4ed8] disabled:opacity-60"
-                  >
-                    <CloudArrowUpIcon size={16} />
-                    {publishing ? "Publishing..." : "Save & publish"}
+                    <FloppyDiskIcon size={15} />
+                    Save
                   </button>
                 </div>
               </div>
             </form>
           )}
 
-          {/* ==================== SECTION 4: TEAM & ADMINS ==================== */}
+          {/* ==================== 4. APPEARANCE & THEME ==================== */}
+          {activeSection === "appearance" && (
+            <form
+              onSubmit={handleSaveSettingsForm}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+            >
+              <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-6">
+                <div>
+                  <h2 className="text-base font-medium text-[var(--text-primary)]">
+                    Theme mode
+                  </h2>
+                  <div className="mt-3 grid grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        {
+                          key: "dark",
+                          label: "Dark",
+                          desc: "Ink slate",
+                          swatch: "#0b0d14",
+                        },
+                        {
+                          key: "midnight",
+                          label: "Night",
+                          desc: "True black",
+                          swatch: "#040507",
+                        },
+                        {
+                          key: "light",
+                          label: "Light",
+                          desc: "Daylight",
+                          swatch: "#f6f8fb",
+                        },
+                      ] as {
+                        key: ThemeMode;
+                        label: string;
+                        desc: string;
+                        swatch: string;
+                      }[]
+                    ).map((m) => {
+                      const active = draftSettings.theme.mode === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => applyThemePatch({ mode: m.key })}
+                          className={`flex flex-col items-start gap-2 theme-inner border p-3 text-left transition-colors ${
+                            active
+                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          <span
+                            className="h-6 w-full rounded border border-[var(--border-strong)]"
+                            style={{ backgroundColor: m.swatch }}
+                          />
+                          <div>
+                            <p className="text-sm font-medium text-[var(--text-primary)]">
+                              {m.label}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {m.desc}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="text-base font-medium text-[var(--text-primary)]">
+                    Accent color
+                  </h2>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {ACCENT_PRESETS.map((preset) => {
+                      const active =
+                        draftSettings.theme.accent.toLowerCase() ===
+                        preset.hex.toLowerCase();
+                      return (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          onClick={() =>
+                            applyThemePatch({ accent: preset.hex })
+                          }
+                          className={`inline-flex h-9 items-center gap-2 theme-control border px-3 text-xs font-medium ${
+                            active
+                              ? "border-[var(--text-primary)] bg-[var(--bg-raised)] text-[var(--text-primary)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-full"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          {preset.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="text-base font-medium text-[var(--text-primary)]">
+                    Typography
+                  </h2>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {FONT_OPTIONS.map((f) => {
+                      const active = draftSettings.theme.font === f.key;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => applyThemePatch({ font: f.key })}
+                          className={`theme-inner border p-3 text-left transition-colors ${
+                            active
+                              ? "border-[var(--accent)] bg-[var(--bg-raised)]"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-page)]"
+                          }`}
+                        >
+                          <p className="text-sm font-medium text-[var(--text-primary)]">
+                            {f.label}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                            {f.sample}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                      Corner radius
+                    </h2>
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                      {(["sharp", "balanced", "soft"] as ThemeRadius[]).map(
+                        (r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => applyThemePatch({ radius: r })}
+                            className={`h-9 theme-control border text-xs font-medium capitalize ${
+                              draftSettings.theme.radius === r
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {r}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                      Card spacing
+                    </h2>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                      {(["compact", "comfortable"] as ThemeDensity[]).map(
+                        (d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => applyThemePatch({ density: d })}
+                            className={`h-9 theme-control border text-xs font-medium capitalize ${
+                              draftSettings.theme.density === d
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-page)] text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-hairline)]">
+                  <button
+                    type="submit"
+                    className="inline-flex h-10 items-center gap-2 theme-control bg-[var(--accent)] px-5 text-sm font-medium text-white hover:opacity-90"
+                  >
+                    <FloppyDiskIcon size={15} />
+                    Save appearance
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Preview Card */}
+              <div className="lg:col-span-5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 space-y-4">
+                <p className="text-xs text-[var(--text-muted)]">Live preview</p>
+                <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">
+                      {settings.brandName}
+                    </span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                      NPR
+                    </span>
+                  </div>
+                  <div className="mt-4 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3.5">
+                    <p className="text-base font-medium text-[var(--text-primary)]">
+                      520 Diamonds
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      5–10 mins delivery
+                    </p>
+                    <div className="mt-3 flex items-center justify-between pt-3 border-t border-[var(--border-hairline)]">
+                      <span className="font-mono text-base font-medium text-[var(--text-primary)] tabular-nums">
+                        NPR 720
+                      </span>
+                      <span className="inline-flex h-8 items-center theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white">
+                        Buy
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  Theme updates preview instantly across the storefront and sync
+                  automatically once per hour or when you close the site.
+                </p>
+              </div>
+            </form>
+          )}
+
+          {/* ==================== 5. TEAM & ADMINS ==================== */}
           {activeSection === "team" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Add Admin / Staff Form */}
-              <div className="lg:col-span-5 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5">
+              <div className="lg:col-span-5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
                 <div className="flex items-center gap-2">
-                  <UserPlusIcon size={18} className="text-[#60a5fa]" />
-                  <h2 className="text-base font-medium text-[#eef0f5]">
+                  <UserPlusIcon size={18} className="text-[var(--accent-ink)]" />
+                  <h2 className="text-base font-medium text-[var(--text-primary)]">
                     Add admin or staff
                   </h2>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#7a8296]">
-                  Passwords are hashed server-side with salted scrypt and stored
-                  in <span className="font-mono text-[#a3a9b8]">config/team.json</span>{" "}
-                  (outside <span className="font-mono text-[#a3a9b8]">public/</span> so visitors cannot download it).
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                  Passwords are hashed with salted scrypt on the server and
+                  stored outside public web assets.
                 </p>
 
                 {canManageTeam ? (
-                  <form onSubmit={handleAddTeamMember} className="mt-4 space-y-3.5">
+                  <form
+                    onSubmit={handleAddTeamMember}
+                    className="mt-4 space-y-3.5"
+                  >
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">Full name</label>
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Full name
+                      </label>
                       <input
                         type="text"
                         required
                         value={teamName}
                         onChange={(e) => setTeamName(e.target.value)}
                         placeholder="Suman Thapa"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">Email</label>
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Email
+                      </label>
                       <input
                         type="email"
                         required
                         value={teamEmail}
                         onChange={(e) => setTeamEmail(e.target.value)}
                         placeholder="staff@kmtopupnepal.com"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">
+                      <label className="text-xs text-[var(--text-secondary)]">
                         Password (min 6 characters)
                       </label>
                       <input
@@ -1647,22 +2035,24 @@ export function AdminDashboard() {
                         minLength={6}
                         value={teamPassword}
                         onChange={(e) => setTeamPassword(e.target.value)}
-                        placeholder="Set strong password"
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                        placeholder="Strong password"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[#a3a9b8]">Role</label>
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Role
+                      </label>
                       <select
                         value={teamRole}
                         onChange={(e) =>
                           setTeamRole(e.target.value as "admin" | "staff")
                         }
-                        className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                       >
                         <option value="staff">
-                          Staff — Manage orders &amp; publish packages
+                          Staff — Manage orders &amp; products
                         </option>
                         <option value="admin">
                           Admin — Full access including Team management
@@ -1672,7 +2062,7 @@ export function AdminDashboard() {
 
                     {teamFeedback && (
                       <div
-                        className={`rounded-lg border p-3 text-xs ${
+                        className={`theme-control border p-3 text-xs ${
                           teamFeedback.tone === "ok"
                             ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
                             : "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d]"
@@ -1685,7 +2075,7 @@ export function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={submittingTeam}
-                      className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[#eef0f5] text-sm font-medium text-[#0b0d14] hover:bg-white disabled:opacity-60"
+                      className="w-full h-10 inline-flex items-center justify-center gap-2 theme-control bg-[var(--btn-primary-bg)] text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90 disabled:opacity-60"
                     >
                       {submittingTeam && (
                         <SpinnerGapIcon size={15} className="animate-spin" />
@@ -1694,37 +2084,42 @@ export function AdminDashboard() {
                     </button>
                   </form>
                 ) : (
-                  <div className="mt-4 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4 text-xs text-[#a3a9b8]">
-                    Your current role is{" "}
-                    <span className="font-mono text-[#eef0f5]">staff</span>.
-                    Only Owners and Admins can add or remove accounts.
+                  <div className="mt-4 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 text-xs text-[var(--text-secondary)]">
+                    Your role is <span className="font-mono">staff</span>. Only
+                    Owners and Admins can add or remove accounts.
                   </div>
                 )}
               </div>
 
-              {/* Active Team Directory */}
-              <div className="lg:col-span-7 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5">
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[rgba(238,240,245,0.08)]">
+              <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-hairline)]">
                   <div>
-                    <h2 className="text-base font-medium text-[#eef0f5]">
+                    <h2 className="text-base font-medium text-[var(--text-primary)]">
                       Authorized accounts
                     </h2>
-                    <p className="text-xs text-[#7a8296]">
-                      Only accounts listed here can access /ad-min/control and
-                      GitHub CMS
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Only accounts listed here can sign in and sync signed
+                      store changes
                     </p>
                   </div>
-                  <span className="font-mono text-xs text-[#7a8296] tabular-nums">
+                  <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                     {teamMembers.length} total
                   </span>
                 </div>
 
+                {teamMembers.some((m) => m.id === "default-admin") && (
+                  <div className="mt-4 theme-control border border-[#e5a93c]/30 bg-[#e5a93c]/10 px-3.5 py-2.5 text-xs text-[#e5a93c]">
+                    Default Admin is active. Add your own Admin account, sign in
+                    with it, then remove Default Admin.
+                  </div>
+                )}
+
                 {loadingTeam ? (
-                  <div className="py-10 text-center text-xs text-[#7a8296]">
+                  <div className="py-10 text-center text-xs text-[var(--text-muted)]">
                     Loading team...
                   </div>
                 ) : (
-                  <div className="mt-3 divide-y divide-[rgba(238,240,245,0.06)]">
+                  <div className="mt-3 divide-y divide-[var(--border-hairline)]">
                     {teamMembers.map((member) => (
                       <div
                         key={member.id}
@@ -1732,22 +2127,22 @@ export function AdminDashboard() {
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-[#eef0f5] truncate">
+                            <p className="text-sm font-medium text-[var(--text-primary)] truncate">
                               {member.name}
                             </p>
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[10px] capitalize ${
                                 member.role === "owner"
-                                  ? "bg-[#2563eb]/20 text-[#60a5fa]"
+                                  ? "bg-[var(--accent)]/20 text-[var(--accent-ink)]"
                                   : member.role === "admin"
                                   ? "bg-[#4cc38a]/15 text-[#4cc38a]"
-                                  : "bg-[#1a1e28] text-[#a3a9b8]"
+                                  : "bg-[var(--bg-raised)] text-[var(--text-secondary)]"
                               }`}
                             >
                               {member.role}
                             </span>
                           </div>
-                          <p className="mt-0.5 font-mono text-xs text-[#7a8296] truncate">
+                          <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)] truncate">
                             {member.email}
                           </p>
                         </div>
@@ -1758,8 +2153,7 @@ export function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => handleRemoveTeamMember(member.id)}
-                              aria-label={`Remove ${member.email}`}
-                              className="inline-flex h-8 items-center gap-1 rounded-md border border-[rgba(238,240,245,0.08)] px-2.5 text-xs text-[#7a8296] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
+                              className="inline-flex h-8 items-center gap-1 theme-control border border-[var(--border-hairline)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
                             >
                               <TrashIcon size={13} />
                               Remove
@@ -1773,166 +2167,46 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ==================== SECTION 5: SERVER-SIDE GITHUB CMS ==================== */}
-          {activeSection === "github" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheckIcon size={18} className="text-[#60a5fa]" />
-                    <h2 className="text-base font-medium text-[#eef0f5]">
-                      Server CMS status
-                    </h2>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${
-                      cmsStatus?.configured
-                        ? "bg-[#4cc38a]/15 text-[#4cc38a]"
-                        : "bg-[#e5a93c]/15 text-[#e5a93c]"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        cmsStatus?.configured ? "bg-[#4cc38a]" : "bg-[#e5a93c]"
-                      }`}
-                    />
-                    {cmsStatus?.configured ? "Connected" : "Env not set"}
-                  </span>
-                </div>
-
-                <div className="rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4 space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#7a8296]">Repository</span>
-                    <span className="font-mono text-[#eef0f5]">
-                      {cmsStatus?.repoHint || "Set GITHUB_OWNER & GITHUB_REPO"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#7a8296]">Branch</span>
-                    <span className="font-mono text-[#eef0f5]">
-                      {cmsStatus?.branch || "main"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#7a8296]">Token exposure</span>
-                    <span className="font-mono text-[#4cc38a]">
-                      Server-only (never sent to browser)
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handlePublishToGitHub}
-                  disabled={publishing || !cmsStatus?.configured}
-                  className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563eb] text-sm font-medium text-[#eef0f5] hover:bg-[#1d4ed8] disabled:opacity-50"
-                >
-                  {publishing ? (
-                    <SpinnerGapIcon size={15} className="animate-spin" />
-                  ) : (
-                    <CloudArrowUpIcon size={16} />
-                  )}
-                  {publishing
-                    ? "Publishing to GitHub..."
-                    : "Publish catalog & images now"}
-                </button>
-              </div>
-
-              <div className="lg:col-span-7 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-5 sm:p-6 space-y-4">
-                <h2 className="text-base font-medium text-[#eef0f5]">
-                  Environment variables (zero hard-coded secrets)
-                </h2>
-                <p className="text-xs leading-relaxed text-[#a3a9b8]">
-                  Add these environment variables in your hosting dashboard
-                  (Vercel, Netlify, or `.env.local` locally). Nothing is hard
-                  coded in source code, and only signed-in Admins and Staff can
-                  read CMS status or trigger a publish.
-                </p>
-
-                <pre className="overflow-x-auto rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#07080d] p-4 font-mono text-xs leading-relaxed text-[#a3a9b8]">
-{`ADMIN_EMAIL=admin@kmtopupnepal.com
-ADMIN_PASSWORD=your-strong-password
-SESSION_SECRET=a-long-random-64-char-secret
-
-GITHUB_OWNER=your-github-username
-GITHUB_REPO=topup-site
-GITHUB_BRANCH=main
-GITHUB_TOKEN=github_pat_with_contents_read_write`}
-                </pre>
-
-                <p className="text-xs text-[#7a8296]">
-                  Tip: Keep the GitHub repository{" "}
-                  <strong className="text-[#eef0f5]">Private</strong> so{" "}
-                  <span className="font-mono">config/team.json</span> stays
-                  private while Vercel/Netlify deploys the public site cleanly.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SECTION 6: BACKUP ==================== */}
+          {/* ==================== 6. BACKUP (Reset local changes removed) ==================== */}
           {activeSection === "backup" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-6">
-                <h2 className="text-base font-medium text-[#eef0f5]">
-                  Export or restore JSON
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#a3a9b8]">
-                  Download orders, packages, and settings as JSON or restore a
-                  backup file.
-                </p>
+            <div className="max-w-xl theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6">
+              <h2 className="text-base font-medium text-[var(--text-primary)]">
+                Export or restore JSON
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Download orders, categories, products, and theme settings as a
+                JSON backup or restore a saved file.
+              </p>
 
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={handleDownloadBackup}
-                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#eef0f5] px-4 text-xs font-medium text-[#0b0d14] hover:bg-white"
-                  >
-                    <DownloadSimpleIcon size={15} />
-                    Download JSON
-                  </button>
-                  <input
-                    ref={backupInputRef}
-                    type="file"
-                    accept="application/json"
-                    className="sr-only"
-                    onChange={(e) => handleImportBackup(e.target.files?.[0])}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => backupInputRef.current?.click()}
-                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-4 text-xs font-medium text-[#eef0f5]"
-                  >
-                    <UploadSimpleIcon size={15} />
-                    Restore JSON
-                  </button>
-                </div>
-
-                {backupMessage && (
-                  <p className="mt-3 text-xs text-[#4cc38a]">{backupMessage}</p>
-                )}
-              </div>
-
-              <div className="rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#11141c] p-6">
-                <h2 className="text-base font-medium text-[#eef0f5]">
-                  Reset local changes
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#a3a9b8]">
-                  Discard unpublished local edits and reload published catalog
-                  files.
-                </p>
+              <div className="mt-5 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    resetDemo();
-                    setBackupMessage("Local state reset.");
-                  }}
-                  className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-4 text-xs font-medium text-[#e5484d] hover:bg-[#e5484d]/20"
+                  onClick={handleDownloadBackup}
+                  className="inline-flex h-9 items-center gap-2 theme-control bg-[var(--btn-primary-bg)] px-4 text-xs font-medium text-[var(--btn-primary-text)] hover:opacity-90"
                 >
-                  <ArrowCounterClockwiseIcon size={15} />
-                  Reset local data
+                  <DownloadSimpleIcon size={15} />
+                  Download JSON
+                </button>
+                <input
+                  ref={backupInputRef}
+                  type="file"
+                  accept="application/json"
+                  className="sr-only"
+                  onChange={(e) => handleImportBackup(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  onClick={() => backupInputRef.current?.click()}
+                  className="inline-flex h-9 items-center gap-2 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-4 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  <UploadSimpleIcon size={15} />
+                  Restore JSON
                 </button>
               </div>
+
+              {backupMessage && (
+                <p className="mt-3 text-xs text-[#4cc38a]">{backupMessage}</p>
+              )}
             </div>
           )}
         </main>
@@ -1943,24 +2217,24 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) setEditingPkg(null);
           }}
         >
           <form
-            onSubmit={handleSaveEditPackage}
-            className="my-auto w-full max-w-lg rounded-2xl border border-[rgba(238,240,245,0.12)] bg-[#11141c] p-6 shadow-2xl space-y-4"
+            onSubmit={handleSaveEditProduct}
+            className="my-auto w-full max-w-lg theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-6 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[rgba(238,240,245,0.08)] pb-3">
-              <h3 className="text-base font-medium text-[#eef0f5]">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+              <h3 className="text-base font-medium text-[var(--text-primary)]">
                 Edit product
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingPkg(null)}
                 aria-label="Close edit product"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:text-[#eef0f5]"
+                className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <XIcon size={16} />
               </button>
@@ -1970,7 +2244,7 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
               <img
                 src={editingPkg.image}
                 alt={editingPkg.name}
-                className="h-20 w-20 rounded-xl object-cover border border-[rgba(238,240,245,0.12)] bg-[#07080d] shrink-0"
+                className="h-20 w-20 theme-inner object-cover border border-[var(--border-strong)] bg-[var(--bg-deep)] shrink-0"
               />
               <div className="flex-1">
                 <input
@@ -1984,7 +2258,7 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
                   type="button"
                   onClick={() => editPkgFileRef.current?.click()}
                   disabled={convertingEditImg}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 text-xs font-medium text-[#eef0f5] hover:border-[#2563eb]"
+                  className="inline-flex h-9 items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
                   <UploadSimpleIcon size={14} />
                   {convertingEditImg
@@ -2001,7 +2275,9 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label className="text-xs text-[#a3a9b8]">Product name</label>
+                <label className="text-xs text-[var(--text-secondary)]">
+                  Product name
+                </label>
                 <input
                   type="text"
                   required
@@ -2009,12 +2285,14 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
                   onChange={(e) =>
                     setEditingPkg({ ...editingPkg, name: e.target.value })
                   }
-                  className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                  className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#a3a9b8]">Price (NPR)</label>
+                <label className="text-xs text-[var(--text-secondary)]">
+                  Price (NPR)
+                </label>
                 <input
                   type="number"
                   required
@@ -2026,12 +2304,14 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
                       priceNpr: Math.max(1, Number(e.target.value) || 0),
                     })
                   }
-                  className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 font-mono text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                  className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#a3a9b8]">Delivery time</label>
+                <label className="text-xs text-[var(--text-secondary)]">
+                  Delivery time
+                </label>
                 <input
                   type="text"
                   value={editingPkg.deliveryTime}
@@ -2041,30 +2321,31 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
                       deliveryTime: e.target.value,
                     })
                   }
-                  className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                  className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-[#a3a9b8]">Category</label>
+                <label className="text-xs text-[var(--text-secondary)]">
+                  Category
+                </label>
                 <select
                   value={editingPkg.category}
                   onChange={(e) =>
-                    setEditingPkg({
-                      ...editingPkg,
-                      category: e.target.value as PackageCategory,
-                    })
+                    setEditingPkg({ ...editingPkg, category: e.target.value })
                   }
-                  className="h-10 rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] px-3 text-sm text-[#eef0f5] focus:border-[#2563eb] focus:outline-none"
+                  className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 >
-                  <option value="diamonds">Diamonds</option>
-                  <option value="memberships">Membership</option>
-                  <option value="passes">Pass</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
               <div className="flex items-end">
-                <label className="inline-flex items-center gap-2 text-xs text-[#eef0f5] h-10">
+                <label className="inline-flex items-center gap-2 text-xs text-[var(--text-primary)] h-10">
                   <input
                     type="checkbox"
                     checked={editingPkg.inStock}
@@ -2074,26 +2355,26 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
                         inStock: e.target.checked,
                       })
                     }
-                    className="h-4 w-4 rounded border-slate-600 accent-[#2563eb]"
+                    className="h-4 w-4 rounded accent-[var(--accent)]"
                   />
                   Visible in storefront
                 </label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[rgba(238,240,245,0.08)]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
               <button
                 type="button"
                 onClick={() => setEditingPkg(null)}
-                className="h-9 rounded-lg border border-[rgba(238,240,245,0.1)] px-4 text-xs font-medium text-[#a3a9b8]"
+                className="h-9 theme-control border border-[var(--border-hairline)] px-4 text-xs font-medium text-[var(--text-secondary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="h-9 rounded-lg bg-[#2563eb] px-4 text-xs font-medium text-[#eef0f5] hover:bg-[#1d4ed8]"
+                className="h-9 theme-control bg-[var(--accent)] px-4 text-xs font-medium text-white hover:opacity-90"
               >
-                Save changes
+                Save
               </button>
             </div>
           </form>
@@ -2105,19 +2386,19 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget) setRejectTarget(null);
           }}
         >
           <form
             onSubmit={handleConfirmReject}
-            className="w-full max-w-md rounded-2xl border border-[rgba(238,240,245,0.12)] bg-[#11141c] p-5 shadow-2xl"
+            className="w-full max-w-md theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 shadow-2xl"
           >
-            <h3 className="text-base font-medium text-[#eef0f5]">
+            <h3 className="text-base font-medium text-[var(--text-primary)]">
               Reject {rejectTarget.id}
             </h3>
-            <p className="mt-1 text-xs text-[#a3a9b8]">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Add a short reason shown on the customer order tracker.
             </p>
             <textarea
@@ -2125,19 +2406,19 @@ GITHUB_TOKEN=github_pat_with_contents_read_write`}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Transaction reference not found on Fonepay statement"
-              className="mt-3 w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#0b0d14] p-3 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#e5484d] focus:outline-none"
+              className="mt-3 w-full theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#e5484d] focus:outline-none"
             />
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="h-9 rounded-lg border border-[rgba(238,240,245,0.1)] px-4 text-xs font-medium text-[#a3a9b8]"
+                className="h-9 theme-control border border-[var(--border-hairline)] px-4 text-xs font-medium text-[var(--text-secondary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="h-9 rounded-lg bg-[#e5484d] px-4 text-xs font-medium text-white"
+                className="h-9 theme-control bg-[#e5484d] px-4 text-xs font-medium text-white"
               >
                 Confirm reject
               </button>

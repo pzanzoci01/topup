@@ -4,44 +4,52 @@ import {
   getServerCmsStatus,
   publishCmsFromServer,
 } from "@/lib/serverGithub";
-import type { PublicStoreConfig, TopUpPackage } from "@/lib/types";
+import type {
+  ProductCategory,
+  PublicStoreConfig,
+  TopUpPackage,
+} from "@/lib/types";
 
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json(
-      { error: "Authentication required. Sign in at /ad-min/control." },
+      { error: "Authentication required. Sign in as admin or staff." },
       { status: 401 }
     );
   }
 
   if (!getServerCmsStatus().configured) {
     return NextResponse.json(
-      {
-        error:
-          "GitHub CMS environment variables (GITHUB_OWNER, GITHUB_REPO, GITHUB_TOKEN) are not configured on the server.",
-      },
-      { status: 503 }
+      { ok: false, skipped: true, reason: "Server remote sync env not set." },
+      { status: 200 }
     );
   }
 
   try {
     const body = (await request.json()) as {
       packages?: TopUpPackage[];
+      categories?: ProductCategory[];
       publicConfig?: PublicStoreConfig;
     };
 
-    if (!Array.isArray(body.packages) || !body.publicConfig) {
+    if (
+      !Array.isArray(body.packages) ||
+      !Array.isArray(body.categories) ||
+      !body.publicConfig
+    ) {
       return NextResponse.json(
-        { error: "Missing packages or publicConfig payload." },
+        { error: "Missing products, categories, or settings payload." },
         { status: 400 }
       );
     }
 
     const result = await publishCmsFromServer(
       body.packages,
+      body.categories,
       body.publicConfig,
-      user.email
+      user.email,
+      user.role
     );
 
     return NextResponse.json({
@@ -51,10 +59,7 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to publish catalog to GitHub.",
+        error: err instanceof Error ? err.message : "Remote sync failed.",
       },
       { status: 500 }
     );
