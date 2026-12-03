@@ -14,11 +14,11 @@
   "optionalEmails": "",
   "theme": {
     "mode": "navy",
-    "accent": "#f59e0b",
-    "font": "outfit",
-    "radius": "balanced",
+    "accent": "#475569",
+    "font": "geist",
+    "radius": "sharp",
     "density": "comfortable",
-    "homepageLayout": "topup-grid",
+    "homepageLayout": "minimal",
     "mobileAppMode": true
   }
 }
