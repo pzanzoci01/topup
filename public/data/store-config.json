@@ -12,12 +12,13 @@
   "orderGmail": "58a0ed74d2c04505bd10c8e49ca386b1",
   "optionalEmails": "",
   "theme": {
-    "mode": "dark",
+    "mode": "midnight",
     "accent": "#2563eb",
-    "font": "geist",
-    "radius": "balanced",
+    "font": "outfit",
+    "radius": "sharp",
     "density": "comfortable",
     "homepageLayout": "classic",
     "mobileAppMode": true
-  }
+  },
+  "logoUrl": ""
 }
