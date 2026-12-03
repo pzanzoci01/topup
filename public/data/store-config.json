@@ -9,7 +9,7 @@
   "supportHeadline": "Support",
   "supportSubtext": "Reach our team for payment verification or order help.",
   "footerTagline": "Manual Fonepay verification.",
-  "fonepayQrUrl": "/images/fonepay-qr-placeholder.svg",
+  "fonepayQrUrl": "/images/fonepay-qr.webp",
   "fonepayMerchantName": "KM TOPUP",
   "fonepayMerchantHint": "Scan with eSewa, Khalti, ConnectIPS, or any Nepal mobile banking app. Include your Player ID in remarks.",
   "phoneNumber": "+977 9888888888",
