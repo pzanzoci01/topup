@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { toast } from "@heroui/react";
 import {
   ArrowRightIcon,
   BellIcon,
   CheckIcon,
-  DiamondIcon,
+  CopyIcon,
   HeadsetIcon,
   HouseIcon,
   MagnifyingGlassIcon,
@@ -18,7 +19,9 @@ import {
   TrashIcon,
   WhatsappLogoIcon,
 } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/BrandMark";
 import { OrderTracker } from "@/components/OrderTracker";
+import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
@@ -50,6 +53,7 @@ export function MobileAppHome({
     nowMs,
     packages,
     categories,
+    promotions,
     orders,
     myOrderIds,
     settings,
@@ -117,9 +121,10 @@ export function MobileAppHome({
             onClick={() => setTab("home")}
             className="flex items-center gap-2 text-left"
           >
-            <span className="flex h-8 w-8 items-center justify-center theme-control bg-[var(--accent)] text-white">
-              <DiamondIcon size={15} weight="bold" />
-            </span>
+            <BrandMark
+              logoUrl={settings.logoUrl}
+              brandName={settings.brandName}
+            />
             <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               {settings.brandName}
             </span>
@@ -212,24 +217,56 @@ export function MobileAppHome({
 
       {/* Main App Viewport */}
       <main className={`mx-auto w-full flex-1 ${containerMax} px-4 pt-4 space-y-5`}>
-        {/* Active Order Pill */}
+        {/* Active Order Tracking Pill */}
         {myLatestOrder && tab !== "track" && (
-          <button
-            type="button"
-            onClick={() => {
-              onSelectOrderId(myLatestOrder.id);
-              setTab("track");
-            }}
-            className="flex w-full items-center justify-between gap-2 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 py-2.5 text-left text-xs"
-          >
-            <div className="min-w-0 flex items-center gap-2">
-              <span className="font-mono text-[var(--text-primary)] truncate">
+          <div className="flex w-full items-center justify-between gap-2 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 py-2.5 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                onSelectOrderId(myLatestOrder.id);
+                setTab("track");
+              }}
+              className="min-w-0 flex flex-1 items-center gap-2 text-left"
+            >
+              <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                Track:
+              </span>
+              <span className="font-mono font-medium text-[var(--accent-ink)] truncate">
                 {myLatestOrder.id}
               </span>
               <StatusBadge status={myLatestOrder.status} compact />
+            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(myLatestOrder.id);
+                    toast.success("Tracking number copied", {
+                      description: myLatestOrder.id,
+                    });
+                  } catch {
+                    // ignore
+                  }
+                }}
+                aria-label="Copy tracking number"
+                className="flex h-7 w-7 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)]"
+              >
+                <CopyIcon size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectOrderId(myLatestOrder.id);
+                  setTab("track");
+                }}
+                aria-label="View order status"
+                className="flex h-7 w-7 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)]"
+              >
+                <ArrowRightIcon size={13} />
+              </button>
             </div>
-            <ArrowRightIcon size={14} className="text-[var(--text-muted)] shrink-0" />
-          </button>
+          </div>
         )}
 
         {/* ==================== TAB: HOME ==================== */}
@@ -277,6 +314,13 @@ export function MobileAppHome({
                 </div>
               </div>
             </div>
+
+            {/* Dynamic Promotions (full-width, half-width, simple — auto-collapses if none) */}
+            <PromotionsShowcase
+              promotions={promotions}
+              nowMs={nowMs}
+              compact
+            />
 
             {/* Horizontal Scrollable Category Chips */}
             {activeCategories.length > 1 && (

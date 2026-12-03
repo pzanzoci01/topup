@@ -90,6 +90,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   brandName: "KM TOPUP",
+  logoUrl: "",
   fonepayQrUrl: "/images/fonepay-qr-placeholder.svg",
   fonepayMerchantName: "KM TOPUP",
   fonepayMerchantHint:

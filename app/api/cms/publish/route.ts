@@ -6,6 +6,7 @@ import {
 } from "@/lib/serverGithub";
 import type {
   ProductCategory,
+  Promotion,
   PublicStoreConfig,
   TopUpPackage,
 } from "@/lib/types";
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       packages?: TopUpPackage[];
       categories?: ProductCategory[];
       publicConfig?: PublicStoreConfig;
+      promotions?: Promotion[];
     };
 
     if (
@@ -54,6 +56,7 @@ export async function POST(request: Request) {
       body.packages,
       body.categories,
       body.publicConfig,
+      Array.isArray(body.promotions) ? body.promotions : [],
       user.email,
       user.role
     );

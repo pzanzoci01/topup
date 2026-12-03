@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Toast } from "@heroui/react";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_PACKAGES,
@@ -27,6 +28,7 @@ import {
   getNotifications,
   getOrders,
   getPackages,
+  getPromotions,
   getSettings,
   hasPendingRemoteSync,
   importDatabaseBackup,
@@ -35,16 +37,20 @@ import {
   REMOTE_SYNC_INTERVAL_MS,
   saveCategories as saveStoredCategories,
   savePackages as saveStoredPackages,
+  savePromotions as saveStoredPromotions,
   saveSettings as saveStoredSettings,
   STORE_SYNC_EVENT,
+  updateOrderGmailDelivery as updateStoredOrderGmailDelivery,
   updateOrderStatus as updateStoredOrderStatus,
   type CreateOrderInput,
 } from "@/lib/storage";
 import type {
   CustomerNotification,
+  GmailDeliveryStatus,
   Order,
   OrderStatus,
   ProductCategory,
+  Promotion,
   PublicStoreConfig,
   ServerCmsStatus,
   SessionUser,
@@ -66,6 +72,7 @@ interface StoreContextValue {
   nowMs: number | null;
   packages: TopUpPackage[];
   categories: ProductCategory[];
+  promotions: Promotion[];
   orders: Order[];
   settings: StoreSettings;
   notifications: CustomerNotification[];
@@ -83,13 +90,19 @@ interface StoreContextValue {
     status: OrderStatus,
     note?: string
   ) => Order | null;
+  setOrderGmailDelivery: (
+    orderId: string,
+    status: GmailDeliveryStatus
+  ) => Order | null;
   removeOrder: (orderId: string) => void;
   updatePackages: (next: TopUpPackage[], markPending?: boolean) => void;
   updateCategories: (next: ProductCategory[], markPending?: boolean) => void;
+  updatePromotions: (next: Promotion[], markPending?: boolean) => void;
   updateSettings: (next: StoreSettings, markPending?: boolean) => void;
   saveChanges: (override?: {
     packages?: TopUpPackage[];
     categories?: ProductCategory[];
+    promotions?: Promotion[];
     settings?: StoreSettings;
     forceSync?: boolean;
   }) => Promise<{ syncedRemote: boolean; message: string; error?: string }>;
@@ -113,6 +126,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [packages, setPackages] = useState<TopUpPackage[]>(DEFAULT_PACKAGES);
   const [categories, setCategories] =
     useState<ProductCategory[]>(DEFAULT_CATEGORIES);
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [notifications, setNotifications] = useState<CustomerNotification[]>(
@@ -131,6 +145,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const syncFromStorage = useCallback(() => {
     setPackages(getPackages());
     setCategories(getCategories());
+    setPromotions(getPromotions());
     setOrders(getOrders());
     setSettings(getSettings());
     setNotifications(getNotifications());
@@ -146,6 +161,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const theme = settings.theme || DEFAULT_THEME;
     const root = document.documentElement;
     root.dataset.theme = theme.mode;
+    root.classList.toggle("dark", theme.mode !== "light");
     root.dataset.radius = theme.radius;
     root.dataset.density = theme.density;
     root.style.setProperty("--accent", theme.accent);
@@ -160,6 +176,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       keepalive?: boolean;
       packages?: TopUpPackage[];
       categories?: ProductCategory[];
+      promotions?: Promotion[];
       settings?: StoreSettings;
     }): Promise<{ ok: boolean; error?: string; changedFilesCount?: number }> => {
       if (syncInFlightRef.current) {
@@ -171,12 +188,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const currentPackages = opts?.packages ?? getPackages();
         const currentCategories = opts?.categories ?? getCategories();
+        const currentPromotions = opts?.promotions ?? getPromotions();
         const currentSettings = opts?.settings ?? getSettings();
 
         const res = await syncStoreViaServerApi(
           currentPackages,
           currentCategories,
           currentSettings,
+          currentPromotions,
           { keepalive: opts?.keepalive }
         );
 
@@ -186,6 +205,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           }
           if (res.publishedCategories) {
             saveStoredCategories(res.publishedCategories, false);
+          }
+          if (res.publishedPromotions) {
+            saveStoredPromotions(res.publishedPromotions, false);
           }
           if (res.publishedConfig) {
             saveStoredSettings(res.publishedConfig, false);
@@ -256,6 +278,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const payload = (await res.json()) as {
               packages?: TopUpPackage[] | null;
               categories?: ProductCategory[] | null;
+              promotions?: Promotion[] | null;
               config?: Partial<PublicStoreConfig> | null;
             };
 
@@ -270,6 +293,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             ) {
               setCategories(payload.categories);
               saveStoredCategories(payload.categories, false);
+            }
+
+            if (Array.isArray(payload.promotions)) {
+              setPromotions(payload.promotions);
+              saveStoredPromotions(payload.promotions, false);
             }
 
             if (payload.config) {
@@ -363,6 +391,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [syncFromStorage]
   );
 
+  const setOrderGmailDelivery = useCallback(
+    (orderId: string, status: GmailDeliveryStatus) => {
+      const updated = updateStoredOrderGmailDelivery(orderId, status);
+      syncFromStorage();
+      return updated;
+    },
+    [syncFromStorage]
+  );
+
   const removeOrder = useCallback(
     (orderId: string) => {
       deleteStoredOrder(orderId);
@@ -382,6 +419,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateCategories = useCallback(
     (next: ProductCategory[], markPending = true) => {
       saveStoredCategories(next, markPending);
+      syncFromStorage();
+    },
+    [syncFromStorage]
+  );
+
+  const updatePromotions = useCallback(
+    (next: Promotion[], markPending = true) => {
+      saveStoredPromotions(next, markPending);
       syncFromStorage();
     },
     [syncFromStorage]
@@ -407,15 +452,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (override?: {
       packages?: TopUpPackage[];
       categories?: ProductCategory[];
+      promotions?: Promotion[];
       settings?: StoreSettings;
       forceSync?: boolean;
     }): Promise<{ syncedRemote: boolean; message: string; error?: string }> => {
       const nextPackages = override?.packages ?? getPackages();
       const nextCategories = override?.categories ?? getCategories();
+      const nextPromotions = override?.promotions ?? getPromotions();
       const nextSettings = override?.settings ?? getSettings();
 
       saveStoredPackages(nextPackages, true);
       saveStoredCategories(nextCategories, true);
+      saveStoredPromotions(nextPromotions, true);
       saveStoredSettings(nextSettings, true);
       syncFromStorage();
 
@@ -428,7 +476,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       const hasPendingImageUpload =
         nextPackages.some((p) => p.image.startsWith("data:image/")) ||
-        nextSettings.fonepayQrUrl.startsWith("data:image/");
+        nextSettings.fonepayQrUrl.startsWith("data:image/") ||
+        Boolean(nextSettings.logoUrl?.startsWith("data:image/")) ||
+        nextPromotions.some(
+          (pr) =>
+            Boolean(pr.desktopImage?.startsWith("data:image/")) ||
+            Boolean(pr.mobileImage?.startsWith("data:image/"))
+        );
 
       const elapsed = Date.now() - getLastRemoteSyncAt();
       const shouldSyncNow =
@@ -450,6 +504,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const result = await flushRemoteSync({
           packages: nextPackages,
           categories: nextCategories,
+          promotions: nextPromotions,
           settings: nextSettings,
         });
         if (result.ok) {
@@ -458,8 +513,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             message:
               typeof result.changedFilesCount === "number" &&
               result.changedFilesCount === 0
-                ? "Saved. Already up to date on GitHub."
-                : "Saved and synced to GitHub.",
+                ? "Saved. Already up to date."
+                : "Saved and synced.",
           };
         }
         return {
@@ -474,7 +529,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return {
         syncedRemote: false,
         message:
-          "Saved locally. Queued for hourly or on-close sync (click Save in top bar to sync now).",
+          "Saved locally. Queued for automatic sync (click Save in top bar to sync now).",
       };
     },
     [sessionUser, cmsStatus, flushRemoteSync, syncFromStorage]
@@ -557,6 +612,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       nowMs,
       packages,
       categories,
+      promotions,
       orders,
       settings,
       notifications,
@@ -570,9 +626,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       unreadCount,
       placeOrder,
       setOrderStatus,
+      setOrderGmailDelivery,
       removeOrder,
       updatePackages,
       updateCategories,
+      updatePromotions,
       updateSettings,
       saveChanges,
       markNotificationsRead,
@@ -588,6 +646,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       nowMs,
       packages,
       categories,
+      promotions,
       orders,
       settings,
       notifications,
@@ -601,9 +660,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       unreadCount,
       placeOrder,
       setOrderStatus,
+      setOrderGmailDelivery,
       removeOrder,
       updatePackages,
       updateCategories,
+      updatePromotions,
       updateSettings,
       saveChanges,
       markNotificationsRead,
@@ -616,7 +677,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+    <StoreContext.Provider value={value}>
+      {children}
+      <Toast.Provider placement="bottom end" maxVisibleToasts={3} />
+    </StoreContext.Provider>
   );
 }
 

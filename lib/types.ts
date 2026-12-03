@@ -1,8 +1,61 @@
 export type PackageCategory = string;
 
+export type CheckoutFormPreset =
+  | "auto"
+  | "free-fire"
+  | "pubg"
+  | "mlbb"
+  | "subscription"
+  | "generic";
+
 export interface ProductCategory {
   id: string;
   name: string;
+  formPreset?: CheckoutFormPreset;
+}
+
+export type PromotionType = "full-banner" | "half-banner" | "simple";
+export type PromotionImagePosition =
+  | "center"
+  | "top"
+  | "bottom"
+  | "left"
+  | "right";
+export type PromotionIcon =
+  | "none"
+  | "tag"
+  | "fire"
+  | "sparkle"
+  | "gift"
+  | "lightning"
+  | "megaphone";
+export type PromotionStoredStatus = "draft" | "published" | "disabled";
+export type PromotionEffectiveStatus =
+  | "draft"
+  | "scheduled"
+  | "active"
+  | "expired"
+  | "disabled";
+
+export interface Promotion {
+  id: string;
+  type: PromotionType;
+  title: string;
+  description: string;
+  desktopImage?: string;
+  mobileImage?: string;
+  imagePosition?: PromotionImagePosition;
+  badgeLabel?: string;
+  icon?: PromotionIcon;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  displayOrder: number;
+  startDate?: string;
+  endDate?: string;
+  status: PromotionStoredStatus;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type ThemeMode = "dark" | "midnight" | "light";
@@ -25,7 +78,11 @@ export type PaymentMethod = "fonepay_qr";
 
 export type OrderStatus = "pending" | "processing" | "completed" | "rejected";
 
-export type GmailDeliveryStatus = "sent" | "not_configured" | "failed";
+export type GmailDeliveryStatus =
+  | "sending"
+  | "sent"
+  | "not_configured"
+  | "failed";
 
 export type TeamRole = "owner" | "admin" | "staff";
 
@@ -75,6 +132,7 @@ export interface Order {
   category: PackageCategory;
   playerUid: string;
   playerIgn?: string;
+  identifierLabel?: string;
   customerName: string;
   whatsapp: string;
   paymentMethod: PaymentMethod;
@@ -103,6 +161,7 @@ export interface CustomerNotification {
 
 export interface StoreSettings {
   brandName: string;
+  logoUrl?: string;
   fonepayQrUrl: string;
   fonepayMerchantName: string;
   fonepayMerchantHint: string;

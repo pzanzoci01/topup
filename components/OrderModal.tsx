@@ -13,6 +13,8 @@ import {
   WhatsappLogoIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { toast } from "@heroui/react";
+import { CircleCheckFill, CircleExclamationFill } from "@gravity-ui/icons";
 import { useStore } from "@/components/StoreProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
@@ -20,6 +22,7 @@ import {
   resolveCmsMediaUrl,
   sendOrderScreenshotToGmail,
 } from "@/lib/githubCms";
+import { resolveCheckoutFieldConfig } from "@/lib/promotions";
 import { formatNpr, generateOrderId } from "@/lib/storage";
 import type { Order, TopUpPackage } from "@/lib/types";
 
@@ -34,7 +37,14 @@ export function OrderModal({
   onClose,
   onOrderCreated,
 }: OrderModalProps) {
-  const { packages, settings, placeOrder } = useStore();
+  const {
+    packages,
+    categories,
+    orders,
+    settings,
+    placeOrder,
+    setOrderGmailDelivery,
+  } = useStore();
   const [activePackage, setActivePackage] =
     useState<TopUpPackage>(selectedPackage);
   const [playerUid, setPlayerUid] = useState("");
@@ -46,13 +56,25 @@ export function OrderModal({
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState("");
   const [processingImg, setProcessingImg] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitNotice, setSubmitNotice] = useState("");
-  const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  const [createdOrderFallback, setCreatedOrderFallback] =
+    useState<Order | null>(null);
   const [copiedId, setCopiedId] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeCategory = categories.find((c) => c.id === activePackage.category);
+  const fieldConfig = resolveCheckoutFieldConfig(
+    activePackage.category,
+    activeCategory,
+    activePackage.name
+  );
+
+  // Live order record so background receipt status updates smoothly in place
+  const createdOrder: Order | null = createdOrderId
+    ? orders.find((o) => o.id === createdOrderId) || createdOrderFallback
+    : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -93,10 +115,29 @@ export function OrderModal({
 
   const validate = (): boolean => {
     const next: Record<string, string> = {};
-    const uidDigits = playerUid.replace(/\s+/g, "");
-    if (!uidDigits || !/^\d{6,15}$/.test(uidDigits)) {
-      next.playerUid = "Enter a valid Free Fire Player ID (6 to 15 digits).";
+    const trimmedPrimary = fieldConfig.primaryNumericOnly
+      ? playerUid.replace(/\s+/g, "")
+      : playerUid.trim();
+
+    if (fieldConfig.primaryNumericOnly) {
+      const pattern = new RegExp(
+        `^\\d{${fieldConfig.primaryMinLen},${fieldConfig.primaryMaxLen}}$`
+      );
+      if (!trimmedPrimary || !pattern.test(trimmedPrimary)) {
+        next.playerUid = fieldConfig.primaryErrorMsg;
+      }
+    } else if (
+      trimmedPrimary.length < fieldConfig.primaryMinLen ||
+      trimmedPrimary.length > fieldConfig.primaryMaxLen
+    ) {
+      next.playerUid = fieldConfig.primaryErrorMsg;
     }
+
+    if (fieldConfig.secondaryRequired && !playerIgn.trim()) {
+      next.playerIgn =
+        fieldConfig.secondaryErrorMsg || `Enter ${fieldConfig.secondaryLabel}.`;
+    }
+
     if (customerName.trim().length < 2) {
       next.customerName = "Enter your full name.";
     }
@@ -108,59 +149,100 @@ export function OrderModal({
       next.transactionRef = "Enter the Fonepay transaction reference number.";
     }
     if (!screenshotFile) {
-      next.screenshot = "Attach your payment screenshot to send to Gmail.";
+      next.screenshot = "Attach your payment screenshot for verification.";
     }
 
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitNotice("");
     if (!validate() || !screenshotFile) return;
 
-    setSubmitting(true);
     const orderId = generateOrderId();
+    const cleanedPrimary = fieldConfig.primaryNumericOnly
+      ? playerUid.replace(/\s+/g, "")
+      : playerUid.trim();
+    const cleanedSecondary = playerIgn.trim();
+    const formattedIdentifier =
+      fieldConfig.preset === "mlbb" && cleanedSecondary
+        ? `${cleanedPrimary} (Zone ${cleanedSecondary})`
+        : cleanedPrimary;
 
-    const gmailResult = await sendOrderScreenshotToGmail({
-      recipientGmail: settings.orderGmail,
-      optionalEmails: settings.optionalEmails,
-      orderId,
-      packageName: activePackage.name,
-      amountNpr: activePackage.priceNpr,
-      playerUid: playerUid.replace(/\s+/g, ""),
-      playerIgn: playerIgn.trim() || undefined,
-      customerName: customerName.trim(),
-      whatsapp: whatsapp.trim(),
-      transactionRef: transactionRef.trim(),
-      screenshotFile,
-    });
+    const fileToSend = screenshotFile;
+    const pkgSnapshot = activePackage;
+    const recipientSnapshot = settings.orderGmail;
+    const ccSnapshot = settings.optionalEmails;
+    const customerSnapshot = customerName.trim();
+    const whatsappSnapshot = whatsapp.trim();
+    const txRefSnapshot = transactionRef.trim();
+    const idLabelSnapshot = fieldConfig.primaryLabel;
+    const secondaryLabelSnapshot = fieldConfig.secondaryLabel.replace(
+      /\s*\(optional\)$/i,
+      ""
+    );
 
+    // 1. Place order immediately — zero blocking wait for the customer
     const { order } = placeOrder({
       orderId,
-      pkg: activePackage,
-      playerUid: playerUid.replace(/\s+/g, ""),
-      playerIgn,
-      customerName,
-      whatsapp,
-      transactionRef,
-      screenshotFileName: screenshotFile.name,
-      gmailDeliveryStatus: gmailResult.status,
-      gmailRecipient: settings.orderGmail || undefined,
+      pkg: pkgSnapshot,
+      playerUid: formattedIdentifier,
+      playerIgn: cleanedSecondary || undefined,
+      identifierLabel: idLabelSnapshot,
+      customerName: customerSnapshot,
+      whatsapp: whatsappSnapshot,
+      transactionRef: txRefSnapshot,
+      screenshotFileName: fileToSend.name,
+      gmailDeliveryStatus: "sending",
+      gmailRecipient: recipientSnapshot || undefined,
     });
 
-    // Clear screenshot from memory immediately after Gmail dispatch
+    // Clear preview immediately and transition straight to confirmation screen
     setScreenshotFile(null);
     setScreenshotPreview("");
-    setSubmitting(false);
-
-    if (!gmailResult.ok) {
-      setSubmitNotice(gmailResult.message);
-    }
-
-    setCreatedOrder(order);
+    setCreatedOrderId(order.id);
+    setCreatedOrderFallback(order);
     onOrderCreated(order);
+
+    toast.success(`Order ${order.id} placed`, {
+      description: "Sending your payment screenshot in the background.",
+      indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
+    });
+
+    // 2. Dispatch payment screenshot to FormSubmit in the background
+    void sendOrderScreenshotToGmail({
+      recipientGmail: recipientSnapshot,
+      optionalEmails: ccSnapshot,
+      orderId: order.id,
+      packageName: pkgSnapshot.name,
+      amountNpr: pkgSnapshot.priceNpr,
+      playerUid: formattedIdentifier,
+      playerIgn: cleanedSecondary || undefined,
+      identifierLabel: idLabelSnapshot,
+      secondaryLabel: secondaryLabelSnapshot,
+      customerName: customerSnapshot,
+      whatsapp: whatsappSnapshot,
+      transactionRef: txRefSnapshot,
+      screenshotFile: fileToSend,
+    }).then((gmailResult) => {
+      setOrderGmailDelivery(order.id, gmailResult.status);
+      if (gmailResult.ok) {
+        toast.success("Payment screenshot emailed", {
+          description: `Receipt for ${order.id} delivered for verification.`,
+          indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
+        });
+      } else {
+        toast.warning("Receipt email needs attention", {
+          description:
+            gmailResult.message ||
+            "Share your screenshot on WhatsApp for fastest verification.",
+          indicator: (
+            <CircleExclamationFill className="h-4 w-4 text-[#e5a93c]" />
+          ),
+        });
+      }
+    });
   };
 
   const copyOrderId = async () => {
@@ -168,6 +250,9 @@ export function OrderModal({
     try {
       await navigator.clipboard.writeText(createdOrder.id);
       setCopiedId(true);
+      toast.success("Tracking number copied", {
+        description: createdOrder.id,
+      });
       setTimeout(() => setCopiedId(false), 1800);
     } catch {
       // ignore clipboard errors
@@ -188,7 +273,7 @@ export function OrderModal({
       aria-labelledby="order-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm overflow-y-auto"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
+        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="relative my-auto w-full max-w-4xl rounded-2xl border border-[rgba(238,240,245,0.12)] bg-[#11141c] shadow-2xl shadow-black/60 overflow-hidden max-h-[92dvh] flex flex-col">
@@ -217,7 +302,6 @@ export function OrderModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={submitting}
             aria-label="Close checkout"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(238,240,245,0.08)] bg-[#11141c] text-[#a3a9b8] transition-colors hover:border-[rgba(238,240,245,0.18)] hover:text-[#eef0f5]"
           >
@@ -238,17 +322,13 @@ export function OrderModal({
               <p className="mt-2 text-sm text-[#a3a9b8]">
                 {createdOrder.gmailDeliveryStatus === "sent"
                   ? "Your payment screenshot was sent directly to our Gmail for manual verification."
-                  : "Your order ID is ready. Send your screenshot on WhatsApp for fastest verification."}
+                  : createdOrder.gmailDeliveryStatus === "sending"
+                  ? "Your tracking number is ready. We are emailing your payment screenshot in the background — you can close this window anytime."
+                  : "Your tracking number is ready. Share your screenshot on WhatsApp for fastest verification."}
               </p>
 
-              {submitNotice && (
-                <div className="mt-4 rounded-xl border border-[#e5a93c]/25 bg-[#e5a93c]/10 p-3 text-xs text-[#e5a93c]">
-                  {submitNotice}
-                </div>
-              )}
-
               <div className="mt-6 rounded-xl border border-[rgba(238,240,245,0.1)] bg-[#0b0d14] p-5">
-                <p className="text-xs text-[#7a8296]">Order ID</p>
+                <p className="text-xs text-[#7a8296]">Tracking Number (Order ID)</p>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
                   <span className="font-mono text-2xl font-medium text-[#60a5fa] tabular-nums">
                     {createdOrder.id}
@@ -269,7 +349,7 @@ export function OrderModal({
 
               <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-4 text-left text-xs">
                 <div>
-                  <span className="text-[#7a8296]">Package</span>
+                  <span className="text-[#7a8296]">Product</span>
                   <p className="mt-0.5 font-medium text-[#eef0f5]">
                     {createdOrder.packageName}
                   </p>
@@ -281,16 +361,23 @@ export function OrderModal({
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#7a8296]">Free Fire UID</span>
-                  <p className="mt-0.5 font-mono font-medium text-[#60a5fa] tabular-nums">
+                  <span className="text-[#7a8296]">
+                    {createdOrder.identifierLabel || fieldConfig.primaryLabel}
+                  </span>
+                  <p className="mt-0.5 font-mono font-medium text-[#60a5fa] break-all">
                     {createdOrder.playerUid}
                   </p>
                 </div>
                 <div>
                   <span className="text-[#7a8296]">Receipt delivery</span>
-                  <p className="mt-0.5 font-medium text-[#eef0f5]">
+                  <p className="mt-0.5 flex items-center gap-1.5 font-medium text-[#eef0f5]">
+                    {createdOrder.gmailDeliveryStatus === "sending" && (
+                      <SpinnerGapIcon size={12} className="animate-spin text-[#60a5fa]" />
+                    )}
                     {createdOrder.gmailDeliveryStatus === "sent"
                       ? "Sent to Gmail"
+                      : createdOrder.gmailDeliveryStatus === "sending"
+                      ? "Sending in background..."
                       : "Pending via WhatsApp"}
                   </p>
                 </div>
@@ -401,29 +488,36 @@ export function OrderModal({
                 </div>
               </div>
 
-              {/* Right: Customer Details & Gmail Screenshot Dispatch */}
+              {/* Right: Dynamic Account / Game Details & Payment */}
               <div className="lg:col-span-7 rounded-xl border border-[rgba(238,240,245,0.08)] bg-[#0b0d14] p-5 space-y-4">
                 <p className="text-xs font-medium text-[#eef0f5]">
-                  2. Player and payment details
+                  2. {fieldConfig.formHeading}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
                     <label
-                      htmlFor="ff-uid"
+                      htmlFor="account-primary-id"
                       className="text-xs text-[#a3a9b8]"
                     >
-                      Free Fire Player ID *
+                      {fieldConfig.primaryLabel} *
                     </label>
                     <input
-                      id="ff-uid"
+                      id="account-primary-id"
                       type="text"
-                      inputMode="numeric"
+                      inputMode={fieldConfig.primaryInputMode}
                       value={playerUid}
                       onChange={(e) => setPlayerUid(e.target.value)}
-                      placeholder="2849105732"
-                      className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 font-mono text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
+                      placeholder={fieldConfig.primaryPlaceholder}
+                      className={`w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none ${
+                        fieldConfig.primaryNumericOnly ? "font-mono" : ""
+                      }`}
                     />
+                    {fieldConfig.primaryHelper && !errors.playerUid && (
+                      <p className="text-[11px] text-[#7a8296]">
+                        {fieldConfig.primaryHelper}
+                      </p>
+                    )}
                     {errors.playerUid && (
                       <p className="text-xs text-[#e5484d]">
                         {errors.playerUid}
@@ -433,19 +527,25 @@ export function OrderModal({
 
                   <div className="flex flex-col gap-1.5">
                     <label
-                      htmlFor="ff-ign"
+                      htmlFor="account-secondary-id"
                       className="text-xs text-[#a3a9b8]"
                     >
-                      In-game name (optional)
+                      {fieldConfig.secondaryLabel}
+                      {fieldConfig.secondaryRequired ? " *" : ""}
                     </label>
                     <input
-                      id="ff-ign"
+                      id="account-secondary-id"
                       type="text"
                       value={playerIgn}
                       onChange={(e) => setPlayerIgn(e.target.value)}
-                      placeholder="NPxRohan"
+                      placeholder={fieldConfig.secondaryPlaceholder}
                       className="w-full rounded-lg border border-[rgba(238,240,245,0.12)] bg-[#1a1e28] px-3 py-2.5 text-sm text-[#eef0f5] placeholder:text-[#7a8296] focus:border-[#2563eb] focus:outline-none"
                     />
+                    {errors.playerIgn && (
+                      <p className="text-xs text-[#e5484d]">
+                        {errors.playerIgn}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -619,17 +719,10 @@ export function OrderModal({
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={submitting || processingImg}
+                    disabled={processingImg}
                     className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563eb] px-5 text-sm font-medium text-[#eef0f5] transition-colors duration-150 hover:bg-[#1d4ed8] disabled:opacity-60 active:scale-[0.99]"
                   >
-                    {submitting ? (
-                      <>
-                        <SpinnerGapIcon size={16} className="animate-spin" />
-                        Sending receipt to Gmail...
-                      </>
-                    ) : (
-                      <>Submit order · {formatNpr(activePackage.priceNpr)}</>
-                    )}
+                    Submit order · {formatNpr(activePackage.priceNpr)}
                   </button>
                 </div>
               </div>

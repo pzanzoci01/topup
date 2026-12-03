@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
+import { toast } from "@heroui/react";
 import {
   ArrowRightIcon,
-  DiamondIcon,
+  CopyIcon,
   FacebookLogoIcon,
   MagnifyingGlassIcon,
   PhoneIcon,
@@ -12,11 +13,13 @@ import {
   WhatsappLogoIcon,
   YoutubeLogoIcon,
 } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/BrandMark";
 import { FloatingWidgets } from "@/components/FloatingWidgets";
 import { MobileAppHome } from "@/components/MobileAppHome";
 import { Navbar } from "@/components/Navbar";
 import { OrderModal } from "@/components/OrderModal";
 import { OrderTracker } from "@/components/OrderTracker";
+import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
@@ -28,8 +31,15 @@ import {
 import type { Order, TopUpPackage } from "@/lib/types";
 
 export function Storefront() {
-  const { nowMs, packages, categories, orders, myOrderIds, settings } =
-    useStore();
+  const {
+    nowMs,
+    packages,
+    categories,
+    promotions,
+    orders,
+    myOrderIds,
+    settings,
+  } = useStore();
   const [selectedPackage, setSelectedPackage] = useState<TopUpPackage | null>(
     null
   );
@@ -73,10 +83,25 @@ export function Storefront() {
     [availablePackages]
   );
 
-  const myLatestOrder: Order | undefined = useMemo(() => {
-    if (myOrderIds.length === 0) return undefined;
-    return orders.find((o) => o.id === myOrderIds[0]);
-  }, [myOrderIds, orders]);
+  const myOrders: Order[] = useMemo(
+    () =>
+      myOrderIds
+        .map((id) => orders.find((o) => o.id === id))
+        .filter((o): o is Order => Boolean(o))
+        .slice(0, 3),
+    [myOrderIds, orders]
+  );
+
+  const myLatestOrder: Order | undefined = myOrders[0];
+
+  const handleCopyTrackingId = async (orderId: string) => {
+    try {
+      await navigator.clipboard.writeText(orderId);
+      toast.success("Tracking number copied", { description: orderId });
+    } catch {
+      // ignore
+    }
+  };
 
   const handleOrderCreated = (order: Order) => {
     setTrackedOrderId(order.id);
@@ -134,15 +159,44 @@ export function Storefront() {
         {myLatestOrder && (
           <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-card)]">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8 text-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-[var(--text-secondary)] truncate">
-                  Order{" "}
-                  <span className="font-mono text-[var(--text-primary)] tabular-nums">
-                    {myLatestOrder.id}
-                  </span>{" "}
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <span className="text-[var(--text-muted)]">
+                  Your tracking number:
+                </span>
+                <span className="font-mono font-medium text-[var(--accent-ink)] tabular-nums">
+                  {myLatestOrder.id}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyTrackingId(myLatestOrder.id)}
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <CopyIcon size={11} />
+                  Copy
+                </button>
+                <span className="hidden sm:inline text-[var(--text-secondary)] truncate">
                   · {myLatestOrder.packageName}
                 </span>
                 <StatusBadge status={myLatestOrder.status} compact />
+                {myOrders.length > 1 && (
+                  <div className="hidden lg:flex items-center gap-1.5 pl-1 border-l border-[var(--border-hairline)]">
+                    {myOrders.slice(1).map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => {
+                          setTrackedOrderId(o.id);
+                          document
+                            .getElementById("track")
+                            ?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                        className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                      >
+                        {o.id}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -201,12 +255,13 @@ export function Storefront() {
                   >
                     <div className="lg:col-span-7">
                       <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.06] text-[var(--text-primary)] max-w-xl">
-                        Free Fire diamonds in NPR
+                        Game top-ups &amp; passes in NPR
                       </h1>
 
                       <p className="mt-5 max-w-md text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
-                        Direct UID top-up for Nepal players. Pay via Fonepay QR,
-                        upload your receipt, and track delivery by Order ID.
+                        Direct game currency and subscriptions for Nepal. Pay
+                        via Fonepay QR, upload your receipt, and track delivery
+                        by Order ID.
                       </p>
 
                       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -280,8 +335,15 @@ export function Storefront() {
                 </div>
               </section>
 
+              {/* Dynamic Homepage Promotions (renders only when active promotions exist) */}
+              <PromotionsShowcase
+                promotions={promotions}
+                nowMs={nowMs}
+                className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8"
+              />
+
               {/* Products Grid */}
-              <section id="products" className="scroll-mt-20 py-16">
+              <section id="products" className="scroll-mt-20 py-14">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                   <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
                     <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
@@ -537,6 +599,13 @@ export function Storefront() {
                 </div>
               </section>
 
+              {/* Dynamic Homepage Promotions */}
+              <PromotionsShowcase
+                promotions={promotions}
+                nowMs={nowMs}
+                className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:px-8"
+              />
+
               {/* Category Shelf + 4-Column Store Catalog Above the Fold */}
               <section id="products" className="scroll-mt-20 py-6">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
@@ -782,10 +851,10 @@ export function Storefront() {
         <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-deep)] py-8">
           <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 text-xs text-[var(--text-muted)]">
             <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <DiamondIcon
-                size={15}
-                className="text-[var(--accent)]"
-                weight="fill"
+              <BrandMark
+                logoUrl={settings.logoUrl}
+                brandName={settings.brandName}
+                size="sm"
               />
               <span className="font-medium text-[var(--text-primary)]">
                 {settings.brandName}

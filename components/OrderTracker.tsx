@@ -253,8 +253,10 @@ export function OrderTracker({
               <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className="lg:col-span-5 grid grid-cols-2 gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 text-xs">
                   <div>
-                    <span className="text-[var(--text-muted)]">Player ID</span>
-                    <p className="mt-0.5 font-mono font-medium text-[var(--accent-ink)] tabular-nums">
+                    <span className="text-[var(--text-muted)]">
+                      {trackedOrder.identifierLabel || "Player / Account ID"}
+                    </span>
+                    <p className="mt-0.5 font-mono font-medium text-[var(--accent-ink)] break-all">
                       {trackedOrder.playerUid}
                     </p>
                   </div>

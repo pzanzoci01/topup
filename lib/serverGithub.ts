@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import type {
   ProductCategory,
+  Promotion,
   PublicStoreConfig,
   TeamRole,
   TopUpPackage,
@@ -315,12 +316,14 @@ export async function publishCmsFromServer(
   packages: TopUpPackage[],
   categories: ProductCategory[],
   publicConfig: PublicStoreConfig,
+  promotions: Promotion[],
   actorEmail: string,
   actorRole: TeamRole
 ): Promise<{
   publishedPackages: TopUpPackage[];
   publishedCategories: ProductCategory[];
   publishedConfig: PublicStoreConfig;
+  publishedPromotions: Promotion[];
   uploadedImagesCount: number;
   changedFilesCount: number;
   signature: string;
@@ -392,14 +395,86 @@ export async function publishCmsFromServer(
     }
   }
 
+  if (publicConfig.logoUrl && publicConfig.logoUrl.startsWith("data:image/")) {
+    const base64 = publicConfig.logoUrl.split(",")[1];
+    if (base64) {
+      const ext = publicConfig.logoUrl.startsWith("data:image/webp")
+        ? "webp"
+        : "png";
+      const logoPath = `public/images/brand-logo.${ext}`;
+      const buf = Buffer.from(base64, "base64");
+
+      candidates.push({
+        repoPath: logoPath,
+        base64,
+        blobSha: computeGitBlobSha(buf),
+        isImage: true,
+      });
+
+      nextConfig = {
+        ...nextConfig,
+        logoUrl: `/images/brand-logo.${ext}`,
+      };
+    }
+  }
+
+  const nextPromotions: Promotion[] = [];
+  for (let i = 0; i < promotions.length; i += 1) {
+    const promo = promotions[i];
+    let desktopImage = promo.desktopImage || "";
+    let mobileImage = promo.mobileImage || "";
+
+    if (desktopImage.startsWith("data:image/")) {
+      const base64 = desktopImage.split(",")[1];
+      if (base64) {
+        const ext = desktopImage.startsWith("data:image/webp") ? "webp" : "png";
+        const fileName = `${slugifyFileName(promo.title || promo.id)}-desktop-${Date.now().toString(36)}-${i}.${ext}`;
+        const repoPath = `public/images/promos/${fileName}`;
+        const buf = Buffer.from(base64, "base64");
+        candidates.push({
+          repoPath,
+          base64,
+          blobSha: computeGitBlobSha(buf),
+          isImage: true,
+        });
+        desktopImage = `/images/promos/${fileName}`;
+      }
+    }
+
+    if (mobileImage.startsWith("data:image/")) {
+      const base64 = mobileImage.split(",")[1];
+      if (base64) {
+        const ext = mobileImage.startsWith("data:image/webp") ? "webp" : "png";
+        const fileName = `${slugifyFileName(promo.title || promo.id)}-mobile-${Date.now().toString(36)}-${i}.${ext}`;
+        const repoPath = `public/images/promos/${fileName}`;
+        const buf = Buffer.from(base64, "base64");
+        candidates.push({
+          repoPath,
+          base64,
+          blobSha: computeGitBlobSha(buf),
+          isImage: true,
+        });
+        mobileImage = `/images/promos/${fileName}`;
+      }
+    }
+
+    nextPromotions.push({
+      ...promo,
+      desktopImage: desktopImage || undefined,
+      mobileImage: mobileImage || undefined,
+    });
+  }
+
   const catalogJson = `${JSON.stringify(nextPackages, null, 2)}\n`;
   const categoriesJson = `${JSON.stringify(categories, null, 2)}\n`;
   const configJson = `${JSON.stringify(nextConfig, null, 2)}\n`;
+  const promotionsJson = `${JSON.stringify(nextPromotions, null, 2)}\n`;
 
   const jsonFiles: Array<{ repoPath: string; content: string }> = [
     { repoPath: "public/data/catalog.json", content: catalogJson },
     { repoPath: "public/data/categories.json", content: categoriesJson },
     { repoPath: "public/data/store-config.json", content: configJson },
+    { repoPath: "public/data/promotions.json", content: promotionsJson },
   ];
 
   for (const jf of jsonFiles) {
@@ -418,6 +493,7 @@ export async function publishCmsFromServer(
     .update(catalogJson)
     .update(categoriesJson)
     .update(configJson)
+    .update(promotionsJson)
     .digest("hex");
 
   const signature = crypto
@@ -485,6 +561,7 @@ export async function publishCmsFromServer(
       publishedPackages: nextPackages,
       publishedCategories: categories,
       publishedConfig: nextConfig,
+      publishedPromotions: nextPromotions,
       uploadedImagesCount: 0,
       changedFilesCount: 0,
       signature,
@@ -640,6 +717,7 @@ export async function publishCmsFromServer(
     publishedPackages: nextPackages,
     publishedCategories: categories,
     publishedConfig: nextConfig,
+    publishedPromotions: nextPromotions,
     uploadedImagesCount,
     changedFilesCount: changedFiles.length,
     signature,

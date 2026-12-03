@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@heroui/styles";
 
 /*
  * Unslop Ink Neutral Ramp + Theme Engine
@@ -27,6 +28,15 @@ html[data-theme="dark"] {
   --radius-card: 16px;
   --radius-inner: 12px;
   --radius-control: 8px;
+  /* HeroUI Toast & Surface alignment */
+  --background: var(--bg-page);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-primary);
+  --overlay: var(--bg-raised);
+  --overlay-foreground: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-strong);
 }
 
 html[data-theme="midnight"] {
@@ -43,6 +53,14 @@ html[data-theme="midnight"] {
   --btn-primary-bg: #f5f7fa;
   --btn-primary-text: #040507;
   --accent-ink: #60a5fa;
+  --background: var(--bg-page);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-primary);
+  --overlay: var(--bg-raised);
+  --overlay-foreground: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-strong);
 }
 
 html[data-theme="light"] {
@@ -62,6 +80,14 @@ html[data-theme="light"] {
   --semantic-positive: #16a34a;
   --semantic-negative: #dc2626;
   --semantic-warning: #d97706;
+  --background: var(--bg-page);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-primary);
+  --overlay: #ffffff;
+  --overlay-foreground: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-strong);
 }
 
 html[data-radius="sharp"] {

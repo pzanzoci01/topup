@@ -2,6 +2,12 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { toast } from "@heroui/react";
+import {
+  CircleCheckFill,
+  CircleExclamationFill,
+  Persons,
+} from "@gravity-ui/icons";
 import {
   ArrowLeftIcon,
   ArrowSquareOutIcon,
@@ -9,7 +15,6 @@ import {
   CheckIcon,
   CopyIcon,
   DatabaseIcon,
-  DiamondIcon,
   DownloadSimpleIcon,
   EnvelopeSimpleIcon,
   EyeIcon,
@@ -18,6 +23,7 @@ import {
   ListIcon,
   LockKeyIcon,
   MagnifyingGlassIcon,
+  MegaphoneIcon,
   PackageIcon,
   PaletteIcon,
   PencilSimpleIcon,
@@ -30,27 +36,31 @@ import {
   TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
-  UsersIcon,
   WhatsappLogoIcon,
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { AdminPromotionsSection } from "@/components/AdminPromotionsSection";
+import { BrandMark } from "@/components/BrandMark";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
 import {
   convertImageToWebP,
   resolveCmsMediaUrl,
 } from "@/lib/githubCms";
+import { getPromotionStats } from "@/lib/promotions";
 import {
   exportDatabaseBackup,
   formatNpr,
   formatRelativeTime,
 } from "@/lib/storage";
 import type {
+  CheckoutFormPreset,
   HomepageLayout,
   Order,
   OrderStatus,
   ProductCategory,
+  Promotion,
   SafeTeamMember,
   StoreSettings,
   ThemeDensity,
@@ -63,6 +73,7 @@ import type {
 type AdminSection =
   | "orders"
   | "products"
+  | "promotions"
   | "qr"
   | "appearance"
   | "team"
@@ -72,6 +83,7 @@ type OrderFilter = "all" | OrderStatus;
 const SECTION_TITLES: Record<AdminSection, string> = {
   orders: "Orders",
   products: "Products",
+  promotions: "Promotions",
   qr: "QR & Email",
   appearance: "Appearance",
   team: "Team & Admins",
@@ -112,6 +124,7 @@ export function AdminDashboard() {
     orders,
     packages,
     categories,
+    promotions,
     settings,
     hasPendingSync,
     lastSyncError,
@@ -123,6 +136,7 @@ export function AdminDashboard() {
     updateSettings,
     updatePackages,
     updateCategories,
+    updatePromotions,
     saveChanges,
     importBackup,
   } = useStore();
@@ -147,11 +161,12 @@ export function AdminDashboard() {
 
   // Settings & Appearance draft state
   const [draftSettings, setDraftSettings] = useState<StoreSettings>(settings);
-  const [saveNotice, setSaveNotice] = useState<string>("");
 
   // Products & Categories CMS state
   const [productCatFilter, setProductCatFilter] = useState<string>("all");
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryPreset, setNewCategoryPreset] =
+    useState<CheckoutFormPreset>("auto");
   const [newPkgName, setNewPkgName] = useState("");
   const [newPkgCategory, setNewPkgCategory] = useState<string>(
     categories[0]?.id || "free-fire-diamonds"
@@ -185,17 +200,32 @@ export function AdminDashboard() {
 
   const backupInputRef = useRef<HTMLInputElement>(null);
   const fonepayFileRef = useRef<HTMLInputElement>(null);
+  const brandLogoFileRef = useRef<HTMLInputElement>(null);
   const newPkgFileRef = useRef<HTMLInputElement>(null);
   const editPkgFileRef = useRef<HTMLInputElement>(null);
 
   const canManageTeam =
     sessionUser?.role === "owner" || sessionUser?.role === "admin";
 
-  const showNotice = (msg: string) => {
-    setSaveNotice(msg);
-    setTimeout(() => {
-      setSaveNotice((prev) => (prev === msg ? "" : prev));
-    }, 3500);
+  const showNotice = (
+    msg: string,
+    tone: "success" | "danger" | "info" | "warning" = "success"
+  ) => {
+    if (tone === "danger") {
+      toast.danger(msg, {
+        indicator: <CircleExclamationFill className="h-4 w-4 text-[#e5484d]" />,
+      });
+    } else if (tone === "warning") {
+      toast.warning(msg, {
+        indicator: <CircleExclamationFill className="h-4 w-4 text-[#e5a93c]" />,
+      });
+    } else if (tone === "info") {
+      toast.info(msg);
+    } else {
+      toast.success(msg, {
+        indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
+      });
+    }
   };
 
   const fetchTeam = useCallback(async () => {
@@ -213,6 +243,11 @@ export function AdminDashboard() {
       setLoadingTeam(false);
     }
   }, []);
+
+  const promoStats = useMemo(
+    () => getPromotionStats(promotions, nowMs),
+    [promotions, nowMs]
+  );
 
   const stats = useMemo(() => {
     const pending = orders.filter((o) => o.status === "pending").length;
@@ -286,17 +321,19 @@ export function AdminDashboard() {
   const handleSimpleSave = async (override?: {
     packages?: TopUpPackage[];
     categories?: ProductCategory[];
+    promotions?: Promotion[];
     settings?: StoreSettings;
     forceSync?: boolean;
   }) => {
     const res = await saveChanges(override);
-    showNotice(res.message);
+    showNotice(res.message, res.error ? "danger" : res.syncedRemote ? "success" : "info");
   };
 
   const handleCopyUid = async (uid: string) => {
     try {
       await navigator.clipboard.writeText(uid);
       setCopiedUid(uid);
+      toast.success("Account / Player ID copied", { description: uid });
       setTimeout(() => setCopiedUid(""), 1800);
     } catch {
       // ignore clipboard errors
@@ -309,14 +346,20 @@ export function AdminDashboard() {
       "processing",
       "Payment verified and approved. Crediting top-up now."
     );
+    toast.success(`Approved ${order.id}`, {
+      description: "Order moved to processing.",
+    });
   };
 
   const handleComplete = (order: Order) => {
     setOrderStatus(
       order.id,
       "completed",
-      `${order.packageName} delivered to ID ${order.playerUid}.`
+      `${order.packageName} delivered to ${order.playerUid}.`
     );
+    toast.success(`Completed ${order.id}`, {
+      description: `${order.packageName} marked delivered.`,
+    });
   };
 
   const handleConfirmReject = (e: React.FormEvent) => {
@@ -328,6 +371,7 @@ export function AdminDashboard() {
       rejectReason.trim() ||
       "Payment receipt or transaction reference could not be verified."
     );
+    toast.warning(`Rejected ${rejectTarget.id}`);
     setRejectTarget(null);
     setRejectReason("");
   };
@@ -339,12 +383,20 @@ export function AdminDashboard() {
     if (!label) return;
     const id = slugifyCategory(label);
     if (categories.some((c) => c.id === id)) {
-      showNotice("Category already exists.");
+      showNotice("Category already exists.", "warning");
       return;
     }
-    const next = [...categories, { id, name: label }];
+    const next = [
+      ...categories,
+      {
+        id,
+        name: label,
+        formPreset: newCategoryPreset,
+      },
+    ];
     updateCategories(next, true);
     setNewCategoryName("");
+    setNewCategoryPreset("auto");
     setNewPkgCategory(id);
     await handleSimpleSave({ categories: next });
   };
@@ -456,7 +508,7 @@ export function AdminDashboard() {
     await handleSimpleSave({ packages: next });
   };
 
-  // ==================== QR, EMAIL & APPEARANCE ====================
+  // ==================== QR, LOGO, EMAIL & APPEARANCE ====================
   const handleQrUpload = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -464,10 +516,30 @@ export function AdminDashboard() {
       const next = { ...draftSettings, fonepayQrUrl: webp.dataUrl };
       setDraftSettings(next);
       updateSettings(next, true);
-      showNotice("QR updated locally. Click Save to finalize.");
+      showNotice("QR updated locally. Click Save to publish.", "info");
     } catch {
-      showNotice("Could not process QR image.");
+      showNotice("Could not process QR image.", "danger");
     }
+  };
+
+  const handleLogoUpload = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const webp = await convertImageToWebP(file, 320, 0.92);
+      const next = { ...draftSettings, logoUrl: webp.dataUrl };
+      setDraftSettings(next);
+      updateSettings(next, true);
+      await handleSimpleSave({ settings: next, forceSync: true });
+    } catch {
+      showNotice("Could not process logo image.", "danger");
+    }
+  };
+
+  const handleResetLogo = async () => {
+    const next = { ...draftSettings, logoUrl: "" };
+    setDraftSettings(next);
+    updateSettings(next, true);
+    await handleSimpleSave({ settings: next, forceSync: true });
   };
 
   const handleSaveSettingsForm = async (e: React.FormEvent) => {
@@ -609,9 +681,10 @@ export function AdminDashboard() {
       <div className="min-h-screen flex flex-col justify-between bg-[var(--bg-page)] text-[var(--text-primary)] px-4 py-8">
         <div className="mx-auto w-full max-w-md flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center theme-control bg-[var(--accent)] text-white">
-              <DiamondIcon size={16} weight="bold" />
-            </span>
+            <BrandMark
+              logoUrl={settings.logoUrl}
+              brandName={settings.brandName}
+            />
             <span className="text-sm font-semibold text-[var(--text-primary)]">
               {settings.brandName}
             </span>
@@ -738,6 +811,12 @@ export function AdminDashboard() {
         count: String(packages.length),
       },
       {
+        key: "promotions",
+        label: "Promotions",
+        icon: MegaphoneIcon,
+        count: promoStats.active > 0 ? String(promoStats.active) : undefined,
+      },
+      {
         key: "qr",
         label: "QR & Email",
         icon: QrCodeIcon,
@@ -752,17 +831,17 @@ export function AdminDashboard() {
   const systemNavItems: {
     key: AdminSection;
     label: string;
-    icon: typeof UsersIcon;
+    icon: "persons" | "database";
   }[] = [
       {
         key: "team",
         label: "Team & Admins",
-        icon: UsersIcon,
+        icon: "persons",
       },
       {
         key: "backup",
         label: "Backup",
-        icon: DatabaseIcon,
+        icon: "database",
       },
     ];
 
@@ -770,9 +849,11 @@ export function AdminDashboard() {
     <div className="flex h-full flex-col bg-[var(--bg-deep)] border-r border-[var(--border-hairline)]">
       <div className="flex h-14 items-center justify-between px-4 border-b border-[var(--border-hairline)]">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent)] text-white">
-            <DiamondIcon size={14} weight="bold" />
-          </span>
+          <BrandMark
+            logoUrl={settings.logoUrl}
+            brandName={settings.brandName}
+            size="sm"
+          />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             {settings.brandName}
           </span>
@@ -829,7 +910,6 @@ export function AdminDashboard() {
         </p>
         <div className="space-y-1">
           {systemNavItems.map((item) => {
-            const Icon = item.icon;
             const active = activeSection === item.key;
             return (
               <button
@@ -842,14 +922,24 @@ export function AdminDashboard() {
                   }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <Icon
-                    size={16}
-                    className={
-                      active
-                        ? "text-[var(--text-primary)]"
-                        : "text-[var(--text-muted)]"
-                    }
-                  />
+                  {item.icon === "persons" ? (
+                    <Persons
+                      className={`h-4 w-4 ${
+                        active
+                          ? "text-[var(--text-primary)]"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    />
+                  ) : (
+                    <DatabaseIcon
+                      size={16}
+                      className={
+                        active
+                          ? "text-[var(--text-primary)]"
+                          : "text-[var(--text-muted)]"
+                      }
+                    />
+                  )}
                   <span>{item.label}</span>
                 </span>
               </button>
@@ -968,20 +1058,6 @@ export function AdminDashboard() {
           {lastSyncError && (
             <div className="theme-inner border border-[#e5484d]/35 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#e5484d]">
               Sync warning: {lastSyncError}
-            </div>
-          )}
-
-          {saveNotice && (
-            <div className="flex items-center justify-between gap-3 theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-3 text-xs text-[var(--text-primary)]">
-              <span>{saveNotice}</span>
-              <button
-                type="button"
-                onClick={() => setSaveNotice("")}
-                aria-label="Dismiss"
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <XIcon size={14} />
-              </button>
             </div>
           )}
 
@@ -1132,10 +1208,10 @@ export function AdminDashboard() {
 
                             <div>
                               <p className="text-xs text-[var(--text-muted)]">
-                                Player ID
+                                {order.identifierLabel || "Player / Account ID"}
                               </p>
                               <div className="mt-0.5 flex items-center gap-2">
-                                <span className="font-mono text-sm font-medium text-[var(--text-primary)] tabular-nums">
+                                <span className="font-mono text-sm font-medium text-[var(--text-primary)] break-all">
                                   {order.playerUid}
                                 </span>
                                 <button
@@ -1288,15 +1364,30 @@ export function AdminDashboard() {
 
                   <form
                     onSubmit={handleAddCategory}
-                    className="flex items-center gap-2"
+                    className="flex flex-wrap items-center gap-2"
                   >
                     <input
                       type="text"
                       value={newCategoryName}
                       onChange={(e) => setNewCategoryName(e.target.value)}
                       placeholder="New category (e.g. Roblox Robux)"
-                      className="h-9 w-56 sm:w-64 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-9 w-48 sm:w-56 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />
+                    <select
+                      aria-label="Checkout form type"
+                      value={newCategoryPreset}
+                      onChange={(e) =>
+                        setNewCategoryPreset(e.target.value as CheckoutFormPreset)
+                      }
+                      className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-2.5 text-xs text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+                    >
+                      <option value="auto">Auto form fields</option>
+                      <option value="free-fire">Free Fire UID</option>
+                      <option value="pubg">PUBG Character ID</option>
+                      <option value="mlbb">MLBB ID + Zone</option>
+                      <option value="subscription">Subscription Email/Account</option>
+                      <option value="generic">Generic Account ID</option>
+                    </select>
                     <button
                       type="submit"
                       className="inline-flex h-9 items-center gap-1 theme-control bg-[var(--btn-primary-bg)] px-3 text-xs font-medium text-[var(--btn-primary-text)] hover:opacity-90"
@@ -1568,6 +1659,18 @@ export function AdminDashboard() {
             </div>
           )}
 
+          {/* ==================== 2B. PROMOTIONS ==================== */}
+          {activeSection === "promotions" && (
+            <AdminPromotionsSection
+              promotions={promotions}
+              nowMs={nowMs}
+              onUpdatePromotions={async (next, forceSync) => {
+                updatePromotions(next, true);
+                await saveChanges({ promotions: next, forceSync });
+              }}
+            />
+          )}
+
           {/* ==================== 3. QR & EMAIL ==================== */}
           {activeSection === "qr" && (
             <form
@@ -1614,7 +1717,7 @@ export function AdminDashboard() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs text-[var(--text-secondary)]">
-                    Primary receiving FormSubmit token or email
+                    Form destination (FormSubmit token or receiving Gmail)
                   </label>
                   <input
                     type="text"
@@ -1625,11 +1728,11 @@ export function AdminDashboard() {
                         orderGmail: e.target.value,
                       })
                     }
-                    placeholder="58a0ed74d2c04505bd10c8e49ca386b1"
-                    className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    placeholder="58a0ed74d2c04505bd10c8e49ca386b1 or owner@gmail.com"
+                    className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Use your FormSubmit random token so your real email address stays hidden from visitors.
+                    To hand off the store to a new owner, enter their Gmail address (or FormSubmit random token after activation) and click Save.
                   </p>
                 </div>
 
@@ -1778,6 +1881,54 @@ export function AdminDashboard() {
                     placeholder="KM TOPUP"
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                   />
+                </div>
+
+                {/* Replaceable Site Logo */}
+                <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <BrandMark
+                        logoUrl={draftSettings.logoUrl}
+                        brandName={draftSettings.brandName}
+                        size="lg"
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">
+                          Site logo
+                        </p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Replaces the icon in the navbar, mobile app, footer, and admin panel.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={brandLogoFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleLogoUpload(e.target.files?.[0])}
+                        className="sr-only"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => brandLogoFileRef.current?.click()}
+                        className="inline-flex h-9 items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      >
+                        <UploadSimpleIcon size={14} />
+                        {draftSettings.logoUrl ? "Replace logo" : "Upload logo"}
+                      </button>
+                      {draftSettings.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => void handleResetLogo()}
+                          className="inline-flex h-9 items-center theme-control border border-[var(--border-hairline)] px-3 text-xs text-[var(--text-muted)] hover:text-[#e5484d]"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 3 Selectable Homepages */}

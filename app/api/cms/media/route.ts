@@ -25,7 +25,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Image not found." }, { status: 404 });
   }
 
-  const isMutableAsset = /^public\/images\/fonepay-qr\./i.test(normalized);
+  const isMutableAsset = /^public\/images\/(fonepay-qr|brand-logo)\./i.test(
+    normalized
+  );
 
   return new NextResponse(new Uint8Array(file.buffer), {
     status: 200,

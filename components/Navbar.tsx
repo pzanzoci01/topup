@@ -5,11 +5,11 @@ import Link from "next/link";
 import {
   BellIcon,
   CheckIcon,
-  DiamondIcon,
   ListIcon,
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/BrandMark";
 import { useStore } from "@/components/StoreProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatRelativeTime } from "@/lib/storage";
@@ -56,9 +56,10 @@ export function Navbar({ onSelectOrderTrack }: NavbarProps) {
           href="/"
           className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg"
         >
-          <span className="flex h-8 w-8 items-center justify-center theme-control bg-[var(--accent)] text-white">
-            <DiamondIcon size={16} weight="bold" />
-          </span>
+          <BrandMark
+            logoUrl={settings.logoUrl}
+            brandName={settings.brandName}
+          />
           <span className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             {settings.brandName}
           </span>

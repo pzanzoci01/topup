@@ -1,13 +1,14 @@
 import type {
   ProductCategory,
+  Promotion,
   PublicStoreConfig,
   TopUpPackage,
 } from "./types";
 
 /**
- * Resolves CMS-uploaded image paths (/images/products/... and /images/fonepay-qr.*)
- * through /api/cms/media so newly uploaded images display immediately from GitHub
- * (even on private repos or before a host rebuild finishes).
+ * Resolves CMS-uploaded image paths (/images/products/..., /images/promos/...,
+ * /images/fonepay-qr.*, /images/brand-logo.*) through /api/cms/media so newly
+ * uploaded images display immediately from GitHub without waiting for a rebuild.
  */
 export function resolveCmsMediaUrl(src: string | undefined | null): string {
   if (!src) return "/images/freefire-diamonds/100-diamonds.webp";
@@ -21,7 +22,9 @@ export function resolveCmsMediaUrl(src: string | undefined | null): string {
   }
   if (
     src.startsWith("/images/products/") ||
-    src.startsWith("/images/fonepay-qr.")
+    src.startsWith("/images/promos/") ||
+    src.startsWith("/images/fonepay-qr.") ||
+    src.startsWith("/images/brand-logo.")
   ) {
     return `/api/cms/media?path=${encodeURIComponent(src)}`;
   }
@@ -195,6 +198,7 @@ export async function syncStoreViaServerApi(
   packages: TopUpPackage[],
   categories: ProductCategory[],
   publicConfig: PublicStoreConfig,
+  promotions: Promotion[],
   options?: { keepalive?: boolean }
 ): Promise<{
   ok: boolean;
@@ -202,6 +206,7 @@ export async function syncStoreViaServerApi(
   publishedPackages?: TopUpPackage[];
   publishedCategories?: ProductCategory[];
   publishedConfig?: PublicStoreConfig;
+  publishedPromotions?: Promotion[];
   changedFilesCount?: number;
 }> {
   const res = await fetch("/api/cms/publish", {
@@ -209,7 +214,7 @@ export async function syncStoreViaServerApi(
     credentials: "same-origin",
     keepalive: Boolean(options?.keepalive),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ packages, categories, publicConfig }),
+    body: JSON.stringify({ packages, categories, publicConfig, promotions }),
   });
 
   if (!res.ok) {
@@ -225,6 +230,7 @@ export async function syncStoreViaServerApi(
     publishedPackages?: TopUpPackage[];
     publishedCategories?: ProductCategory[];
     publishedConfig?: PublicStoreConfig;
+    publishedPromotions?: Promotion[];
     changedFilesCount?: number;
   };
 }
@@ -237,6 +243,8 @@ export interface SendOrderToGmailInput {
   amountNpr: number;
   playerUid: string;
   playerIgn?: string;
+  identifierLabel?: string;
+  secondaryLabel?: string;
   customerName: string;
   whatsapp: string;
   transactionRef: string;
@@ -300,9 +308,9 @@ export async function sendOrderScreenshotToGmail(
     "Amount (NPR)",
     `NPR ${input.amountNpr.toLocaleString("en-NP")}`
   );
-  formData.append("Player ID", input.playerUid);
+  formData.append(input.identifierLabel || "Player / Account ID", input.playerUid);
   if (input.playerIgn) {
-    formData.append("In-Game Name", input.playerIgn);
+    formData.append(input.secondaryLabel || "In-Game Name / Note", input.playerIgn);
   }
   formData.append("Customer Name", input.customerName);
   formData.append("WhatsApp / Phone", input.whatsapp);

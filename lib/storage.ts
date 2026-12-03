@@ -11,6 +11,7 @@ import type {
   Order,
   OrderStatus,
   ProductCategory,
+  Promotion,
   StoreSettings,
   TopUpPackage,
 } from "./types";
@@ -19,6 +20,7 @@ const KEYS = {
   orders: "km_topup_orders_v4",
   packages: "km_topup_packages_v4",
   categories: "km_topup_categories_v1",
+  promotions: "km_topup_promotions_v1",
   settings: "km_topup_settings_v6",
   notifications: "km_topup_notifications_v3",
   pendingSync: "km_topup_pending_sync_v1",
@@ -103,6 +105,24 @@ export function savePackages(
     window.localStorage.setItem(KEYS.pendingSync, "1");
   }
   writeLocalJson(KEYS.packages, packages);
+}
+
+export function getPromotions(): Promotion[] {
+  const stored = readLocalJson<Promotion[] | null>(KEYS.promotions, null);
+  if (!Array.isArray(stored)) {
+    return [];
+  }
+  return stored;
+}
+
+export function savePromotions(
+  promotions: Promotion[],
+  markPending = true
+): void {
+  if (isBrowser() && markPending) {
+    window.localStorage.setItem(KEYS.pendingSync, "1");
+  }
+  writeLocalJson(KEYS.promotions, promotions);
 }
 
 export function getSettings(): StoreSettings {
@@ -208,6 +228,7 @@ export interface CreateOrderInput {
   pkg: TopUpPackage;
   playerUid: string;
   playerIgn?: string;
+  identifierLabel?: string;
   customerName: string;
   whatsapp: string;
   transactionRef: string;
@@ -231,6 +252,8 @@ export function createOrder(input: CreateOrderInput): {
   const receiptNote =
     input.gmailDeliveryStatus === "sent"
       ? "Order submitted. Payment screenshot emailed for verification."
+      : input.gmailDeliveryStatus === "sending"
+      ? "Order submitted. Sending payment screenshot to store email in background."
       : "Order submitted. Forward screenshot on WhatsApp if email is not configured.";
 
   const order: Order = {
@@ -240,6 +263,7 @@ export function createOrder(input: CreateOrderInput): {
     category: input.pkg.category,
     playerUid: input.playerUid.trim(),
     playerIgn: input.playerIgn?.trim() || undefined,
+    identifierLabel: input.identifierLabel?.trim() || undefined,
     customerName: input.customerName.trim(),
     whatsapp: input.whatsapp.trim(),
     paymentMethod: "fonepay_qr",
@@ -330,6 +354,34 @@ export function updateOrderStatus(
   return updated;
 }
 
+export function updateOrderGmailDelivery(
+  orderId: string,
+  gmailDeliveryStatus: GmailDeliveryStatus
+): Order | null {
+  const orders = getOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return null;
+
+  const updatedNote =
+    gmailDeliveryStatus === "sent"
+      ? "Order submitted. Payment screenshot emailed for verification."
+      : gmailDeliveryStatus === "failed" ||
+        gmailDeliveryStatus === "not_configured"
+      ? "Order submitted. Please also share your payment screenshot on WhatsApp for fastest verification."
+      : target.statusNote;
+
+  const updated: Order = {
+    ...target,
+    gmailDeliveryStatus,
+    statusNote: target.status === "pending" ? updatedNote : target.statusNote,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const nextOrders = orders.map((o) => (o.id === orderId ? updated : o));
+  saveOrders(nextOrders);
+  return updated;
+}
+
 export function deleteOrder(orderId: string): void {
   const orders = getOrders().filter((o) => o.id !== orderId);
   saveOrders(orders);
@@ -339,10 +391,11 @@ export function exportDatabaseBackup(): string {
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      version: 5,
+      version: 6,
       orders: getOrders(),
       categories: getCategories(),
       packages: getPackages(),
+      promotions: getPromotions(),
       settings: getSettings(),
     },
     null,
@@ -367,6 +420,9 @@ export function importDatabaseBackup(rawJson: string): {
     }
     if (Array.isArray(parsed.packages)) {
       savePackages(parsed.packages as TopUpPackage[], true);
+    }
+    if (Array.isArray(parsed.promotions)) {
+      savePromotions(parsed.promotions as Promotion[], true);
     }
     if (parsed.settings && typeof parsed.settings === "object") {
       saveSettings(
