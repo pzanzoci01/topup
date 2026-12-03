@@ -94,7 +94,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 235,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/passes-vip.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pass-monthly",
@@ -104,7 +104,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 1090,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/passes-vip.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pass-levelup",
@@ -114,7 +114,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 540,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/passes-vip.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pubg-60",
@@ -124,7 +124,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 145,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/pubg-uc.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pubg-325",
@@ -134,7 +134,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 720,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/pubg-uc.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pubg-660",
@@ -144,7 +144,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 1420,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/pubg-uc.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "pubg-1800",
@@ -154,7 +154,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 3550,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/pubg-uc.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "mlbb-86",
@@ -164,7 +164,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 210,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/mlbb-diamonds.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "mlbb-172",
@@ -174,7 +174,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 415,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/mlbb-diamonds.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "mlbb-257",
@@ -184,7 +184,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 620,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/mlbb-diamonds.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "mlbb-706",
@@ -194,7 +194,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 1650,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/mlbb-diamonds.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "mlbb-weekly",
@@ -204,7 +204,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 260,
     deliveryTime: "5–10 mins",
     inStock: true,
-    image: "/images/store/mlbb-diamonds.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "sub-netflix-1m",
@@ -214,7 +214,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 450,
     deliveryTime: "10–20 mins",
     inStock: true,
-    image: "/images/store/sub-netflix.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "sub-spotify-1m",
@@ -224,7 +224,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 350,
     deliveryTime: "10–20 mins",
     inStock: true,
-    image: "/images/store/sub-spotify.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "sub-youtube-1m",
@@ -234,7 +234,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 290,
     deliveryTime: "10–20 mins",
     inStock: true,
-    image: "/images/store/sub-youtube.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "sub-canva-1m",
@@ -244,7 +244,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 199,
     deliveryTime: "10–15 mins",
     inStock: true,
-    image: "/images/store/sub-canva.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "sub-gemini-1m",
@@ -254,7 +254,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 990,
     deliveryTime: "10–20 mins",
     inStock: true,
-    image: "/images/store/sub-ai.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "other-genshin-welkin",
@@ -264,7 +264,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 690,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/game-genshin.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "other-valorant-475",
@@ -274,7 +274,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 740,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/game-valorant.svg",
+    image: "/images/default.jpg",
   },
   {
     id: "other-roblox-400",
@@ -284,7 +284,7 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
     priceNpr: 760,
     deliveryTime: "5–15 mins",
     inStock: true,
-    image: "/images/store/game-roblox.svg",
+    image: "/images/default.jpg",
   },
 ];
 

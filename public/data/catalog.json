@@ -67,7 +67,7 @@
     "priceNpr": 235,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/passes-vip.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pass-monthly",
@@ -77,7 +77,7 @@
     "priceNpr": 1090,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/passes-vip.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pass-levelup",
@@ -87,7 +87,7 @@
     "priceNpr": 540,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/passes-vip.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pubg-60",
@@ -97,7 +97,7 @@
     "priceNpr": 145,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/pubg-uc.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pubg-325",
@@ -107,7 +107,7 @@
     "priceNpr": 720,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/pubg-uc.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pubg-660",
@@ -117,7 +117,7 @@
     "priceNpr": 1420,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/pubg-uc.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "pubg-1800",
@@ -127,7 +127,7 @@
     "priceNpr": 3550,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/pubg-uc.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "mlbb-86",
@@ -137,7 +137,7 @@
     "priceNpr": 210,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/mlbb-diamonds.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "mlbb-172",
@@ -147,7 +147,7 @@
     "priceNpr": 415,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/mlbb-diamonds.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "mlbb-257",
@@ -157,7 +157,7 @@
     "priceNpr": 620,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/mlbb-diamonds.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "mlbb-706",
@@ -167,7 +167,7 @@
     "priceNpr": 1650,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/mlbb-diamonds.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "mlbb-weekly",
@@ -177,7 +177,7 @@
     "priceNpr": 260,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/store/mlbb-diamonds.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "sub-netflix-1m",
@@ -187,7 +187,7 @@
     "priceNpr": 450,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/store/sub-netflix.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "sub-spotify-1m",
@@ -197,7 +197,7 @@
     "priceNpr": 350,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/store/sub-spotify.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "sub-youtube-1m",
@@ -207,7 +207,7 @@
     "priceNpr": 290,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/store/sub-youtube.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "sub-canva-1m",
@@ -217,7 +217,7 @@
     "priceNpr": 199,
     "deliveryTime": "10–15 mins",
     "inStock": true,
-    "image": "/images/store/sub-canva.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "sub-gemini-1m",
@@ -227,7 +227,7 @@
     "priceNpr": 990,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/store/sub-ai.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "other-genshin-welkin",
@@ -237,7 +237,7 @@
     "priceNpr": 690,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/game-genshin.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "other-valorant-475",
@@ -247,7 +247,7 @@
     "priceNpr": 740,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/game-valorant.svg"
+    "image": "/images/default.jpg"
   },
   {
     "id": "other-roblox-400",
@@ -257,6 +257,6 @@
     "priceNpr": 760,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/store/game-roblox.svg"
+    "image": "/images/default.jpg"
   }
 ]
