@@ -25,11 +25,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Image not found." }, { status: 404 });
   }
 
+  const isMutableAsset = /^public\/images\/fonepay-qr\./i.test(normalized);
+
   return new NextResponse(new Uint8Array(file.buffer), {
     status: 200,
     headers: {
       "Content-Type": file.contentType,
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": isMutableAsset
+        ? "no-store, max-age=0"
+        : "public, max-age=3600, stale-while-revalidate=86400",
     },
   });
 }

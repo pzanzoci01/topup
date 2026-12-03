@@ -940,7 +940,7 @@ export function AdminDashboard() {
               {syncingNow
                 ? "Syncing..."
                 : hasPendingSync
-                ? "Saved locally"
+                ? "Pending sync · click Save"
                 : "Up to date"}
             </span>
             <button
