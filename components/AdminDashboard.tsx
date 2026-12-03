@@ -478,7 +478,7 @@ export function AdminDashboard() {
       priceNpr: npr,
       deliveryTime: newPkgDelivery.trim() || "5–10 mins",
       inStock: true,
-      image: newPkgImage || "/images/freefire-diamonds/100-diamonds.webp",
+      image: newPkgImage || "/images/default.jpg",
     };
 
     const next = [...packages, created];

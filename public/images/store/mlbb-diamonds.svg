@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#101c2e"/>
+      <stop offset="100%" stop-color="#090f1c"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <rect x="22" y="22" width="468" height="468" rx="34" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="256" cy="206" r="110" fill="#38bdf8" fill-opacity="0.06"/>
+  <polygon points="256,136 322,196 256,276 190,196" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="8" stroke-linejoin="round"/><polygon points="256,136 286,196 256,276 226,196" fill="#7dd3fc" fill-opacity="0.28"/><line x1="190" y1="196" x2="322" y2="196" stroke="#bae6fd" stroke-width="4"/>
+  <text x="256" y="366" text-anchor="middle" fill="#f8fafc" font-family="system-ui,Segoe UI,sans-serif" font-size="30" font-weight="700" letter-spacing="1.5">MOBILE LEGENDS</text>
+  <text x="256" y="402" text-anchor="middle" fill="#38bdf8" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="600" letter-spacing="2">MLBB DIAMONDS</text>
+</svg>

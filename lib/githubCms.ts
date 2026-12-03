@@ -11,7 +11,7 @@ import type {
  * uploaded images display immediately from GitHub without waiting for a rebuild.
  */
 export function resolveCmsMediaUrl(src: string | undefined | null): string {
-  if (!src) return "/images/freefire-diamonds/100-diamonds.webp";
+  if (!src) return "/images/default.jpg";
   if (
     src.startsWith("data:") ||
     src.startsWith("http://") ||

@@ -1,26 +1,32 @@
 [
   {
     "id": "free-fire-diamonds",
-    "name": "Free Fire Diamonds"
-  },
-  {
-    "id": "subscriptions",
-    "name": "Subscriptions"
-  },
-  {
-    "id": "mobile-legends",
-    "name": "Mobile Legends Diamonds"
-  },
-  {
-    "id": "pubg-uc",
-    "name": "PUBG UC"
+    "name": "Free Fire Diamonds",
+    "formPreset": "free-fire"
   },
   {
     "id": "passes-memberships",
-    "name": "Passes & Memberships"
+    "name": "Passes & Memberships",
+    "formPreset": "free-fire"
+  },
+  {
+    "id": "pubg-uc",
+    "name": "PUBG Mobile UC",
+    "formPreset": "pubg"
+  },
+  {
+    "id": "mobile-legends",
+    "name": "Mobile Legends Diamonds",
+    "formPreset": "mlbb"
+  },
+  {
+    "id": "subscriptions",
+    "name": "Subscriptions",
+    "formPreset": "subscription"
   },
   {
     "id": "other-games",
-    "name": "Other Games"
+    "name": "Other Games",
+    "formPreset": "generic"
   }
 ]
