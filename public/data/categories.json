@@ -6,14 +6,14 @@
     "featured": false
   },
   {
-    "id": "pubg-uc",
-    "name": "PUBG Mobile UC",
-    "formPreset": "pubg"
-  },
-  {
     "id": "mobile-legends",
     "name": "Mobile Legends Diamonds",
     "formPreset": "mlbb"
+  },
+  {
+    "id": "pubg-uc",
+    "name": "PUBG Mobile UC",
+    "formPreset": "pubg"
   },
   {
     "id": "passes-memberships",
