@@ -17,7 +17,7 @@
     "font": "geist",
     "radius": "balanced",
     "density": "comfortable",
-    "homepageLayout": "classic",
+    "homepageLayout": "showcase",
     "mobileAppMode": true
   }
 }
