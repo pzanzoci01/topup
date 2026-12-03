@@ -91,6 +91,15 @@ export const DEFAULT_PACKAGES: TopUpPackage[] = [
 export const DEFAULT_SETTINGS: StoreSettings = {
   brandName: "KM TOPUP",
   logoUrl: "",
+  heroTitle: "KM TOPUP",
+  heroSubtitle:
+    "Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification.",
+  heroPrimaryCta: "Browse products",
+  heroSecondaryCta: "Track order",
+  heroImageUrl: "/images/hero-freefire.webp",
+  supportHeadline: "Support",
+  supportSubtext: "Reach our team for payment verification or order help.",
+  footerTagline: "Manual Fonepay verification.",
   fonepayQrUrl: "/images/fonepay-qr-placeholder.svg",
   fonepayMerchantName: "KM TOPUP",
   fonepayMerchantHint:

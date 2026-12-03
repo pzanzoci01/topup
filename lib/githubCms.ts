@@ -24,7 +24,8 @@ export function resolveCmsMediaUrl(src: string | undefined | null): string {
     src.startsWith("/images/products/") ||
     src.startsWith("/images/promos/") ||
     src.startsWith("/images/fonepay-qr.") ||
-    src.startsWith("/images/brand-logo.")
+    src.startsWith("/images/brand-logo.") ||
+    src.startsWith("/images/hero-banner.")
   ) {
     return `/api/cms/media?path=${encodeURIComponent(src)}`;
   }

@@ -209,6 +209,7 @@ export function AdminDashboard() {
   const backupInputRef = useRef<HTMLInputElement>(null);
   const fonepayFileRef = useRef<HTMLInputElement>(null);
   const brandLogoFileRef = useRef<HTMLInputElement>(null);
+  const heroBannerFileRef = useRef<HTMLInputElement>(null);
   const newPkgFileRef = useRef<HTMLInputElement>(null);
   const editPkgFileRef = useRef<HTMLInputElement>(null);
 
@@ -567,6 +568,38 @@ export function AdminDashboard() {
     updateSettings(draftSettings, true);
     syncPreviewFrame();
     await handleSimpleSave({ settings: draftSettings, forceSync: true });
+  };
+
+  const applySettingsPatch = (patch: Partial<StoreSettings>) => {
+    const next: StoreSettings = {
+      ...draftSettings,
+      ...patch,
+    };
+    setDraftSettings(next);
+    updateSettings(next, true);
+    syncPreviewFrame();
+  };
+
+  const handleHeroImageUpload = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const webp = await convertImageToWebP(file, 1600, 0.86);
+      const next = { ...draftSettings, heroImageUrl: webp.dataUrl };
+      setDraftSettings(next);
+      updateSettings(next, true);
+      syncPreviewFrame();
+      await handleSimpleSave({ settings: next, forceSync: true });
+    } catch {
+      showNotice("Could not process hero image.", "danger");
+    }
+  };
+
+  const handleResetHeroImage = async () => {
+    const next = { ...draftSettings, heroImageUrl: "/images/hero-freefire.webp" };
+    setDraftSettings(next);
+    updateSettings(next, true);
+    syncPreviewFrame();
+    await handleSimpleSave({ settings: next, forceSync: true });
   };
 
   const applyThemePatch = (patch: Partial<StoreSettings["theme"]>) => {
@@ -1950,6 +1983,181 @@ export function AdminDashboard() {
                         </button>
                       )}
                     </div>
+                  </div>
+                </div>
+
+                {/* Editable Homepage Copy & Hero Image */}
+                <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 space-y-3.5">
+                  <div>
+                    <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                      Homepage text &amp; banner
+                    </h2>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Edit the homepage headline, description, buttons, support text, and hero background.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-[var(--text-secondary)]">
+                      Headline
+                    </label>
+                    <input
+                      type="text"
+                      value={draftSettings.heroTitle ?? ""}
+                      onChange={(e) =>
+                        applySettingsPatch({ heroTitle: e.target.value })
+                      }
+                      placeholder={draftSettings.brandName}
+                      className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-[var(--text-secondary)]">
+                      Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftSettings.heroSubtitle ?? ""}
+                      onChange={(e) =>
+                        applySettingsPatch({ heroSubtitle: e.target.value })
+                      }
+                      placeholder="Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification."
+                      className="theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none resize-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Primary button
+                      </label>
+                      <input
+                        type="text"
+                        value={draftSettings.heroPrimaryCta ?? ""}
+                        onChange={(e) =>
+                          applySettingsPatch({ heroPrimaryCta: e.target.value })
+                        }
+                        placeholder="Browse products"
+                        className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Secondary button
+                      </label>
+                      <input
+                        type="text"
+                        value={draftSettings.heroSecondaryCta ?? ""}
+                        onChange={(e) =>
+                          applySettingsPatch({
+                            heroSecondaryCta: e.target.value,
+                          })
+                        }
+                        placeholder="Track order"
+                        className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Hero Background Image Upload */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolveCmsMediaUrl(
+                          draftSettings.heroImageUrl || "/images/hero-freefire.webp"
+                        )}
+                        alt="Hero background"
+                        className="h-10 w-16 rounded-md object-cover border border-[var(--border-strong)] bg-[var(--bg-deep)]"
+                      />
+                      <div>
+                        <p className="text-xs font-medium text-[var(--text-primary)]">
+                          Hero background image
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Used on Classic Split and Game Store layouts.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={heroBannerFileRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) =>
+                          void handleHeroImageUpload(e.target.files?.[0])
+                        }
+                        className="sr-only"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => heroBannerFileRef.current?.click()}
+                        className="inline-flex h-8 items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      >
+                        <UploadSimpleIcon size={13} />
+                        Change image
+                      </button>
+                      {draftSettings.heroImageUrl &&
+                        draftSettings.heroImageUrl !==
+                          "/images/hero-freefire.webp" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleResetHeroImage()}
+                            className="inline-flex h-8 items-center theme-control border border-[var(--border-hairline)] px-2.5 text-xs text-[var(--text-muted)] hover:text-[#e5484d]"
+                          >
+                            Reset
+                          </button>
+                        )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border-hairline)]">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Support heading
+                      </label>
+                      <input
+                        type="text"
+                        value={draftSettings.supportHeadline ?? ""}
+                        onChange={(e) =>
+                          applySettingsPatch({
+                            supportHeadline: e.target.value,
+                          })
+                        }
+                        placeholder="Support"
+                        className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-[var(--text-secondary)]">
+                        Footer tagline
+                      </label>
+                      <input
+                        type="text"
+                        value={draftSettings.footerTagline ?? ""}
+                        onChange={(e) =>
+                          applySettingsPatch({ footerTagline: e.target.value })
+                        }
+                        placeholder="Manual Fonepay verification."
+                        className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-[var(--text-secondary)]">
+                      Support description
+                    </label>
+                    <input
+                      type="text"
+                      value={draftSettings.supportSubtext ?? ""}
+                      onChange={(e) =>
+                        applySettingsPatch({ supportSubtext: e.target.value })
+                      }
+                      placeholder="Reach our team for payment verification or order help."
+                      className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                    />
                   </div>
                 </div>
 

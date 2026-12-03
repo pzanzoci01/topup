@@ -418,6 +418,32 @@ export async function publishCmsFromServer(
     }
   }
 
+  if (
+    publicConfig.heroImageUrl &&
+    publicConfig.heroImageUrl.startsWith("data:image/")
+  ) {
+    const base64 = publicConfig.heroImageUrl.split(",")[1];
+    if (base64) {
+      const ext = publicConfig.heroImageUrl.startsWith("data:image/webp")
+        ? "webp"
+        : "png";
+      const heroPath = `public/images/hero-banner.${ext}`;
+      const buf = Buffer.from(base64, "base64");
+
+      candidates.push({
+        repoPath: heroPath,
+        base64,
+        blobSha: computeGitBlobSha(buf),
+        isImage: true,
+      });
+
+      nextConfig = {
+        ...nextConfig,
+        heroImageUrl: `/images/hero-banner.${ext}`,
+      };
+    }
+  }
+
   const nextPromotions: Promotion[] = [];
   for (let i = 0; i < promotions.length; i += 1) {
     const promo = promotions[i];

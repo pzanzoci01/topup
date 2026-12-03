@@ -175,6 +175,14 @@ export interface CustomerNotification {
 export interface StoreSettings {
   brandName: string;
   logoUrl?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroPrimaryCta?: string;
+  heroSecondaryCta?: string;
+  heroImageUrl?: string;
+  supportHeadline?: string;
+  supportSubtext?: string;
+  footerTagline?: string;
   fonepayQrUrl: string;
   fonepayMerchantName: string;
   fonepayMerchantHint: string;

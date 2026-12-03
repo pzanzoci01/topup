@@ -98,6 +98,22 @@ export function Storefront() {
   const layout = settings.theme.homepageLayout || "topup-grid";
   const useMobileApp = settings.theme.mobileAppMode !== false;
 
+  const heroTitle = settings.heroTitle?.trim() || settings.brandName;
+  const heroSubtitle =
+    settings.heroSubtitle?.trim() ||
+    "Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification.";
+  const heroPrimaryCta = settings.heroPrimaryCta?.trim() || "Browse products";
+  const heroSecondaryCta = settings.heroSecondaryCta?.trim() || "Track order";
+  const heroImageSrc = resolveCmsMediaUrl(
+    settings.heroImageUrl?.trim() || "/images/hero-freefire.webp"
+  );
+  const supportHeadline = settings.supportHeadline?.trim() || "Support";
+  const supportSubtext =
+    settings.supportSubtext?.trim() ||
+    "Reach our team for payment verification or order help.";
+  const footerTagline =
+    settings.footerTagline?.trim() || "Manual Fonepay verification.";
+
   // Homepage 3 ("app"): Full App Interface across desktop & mobile
   if (layout === "app") {
     return (
@@ -290,8 +306,8 @@ export function Storefront() {
               <section className="relative overflow-hidden border-b border-[var(--border-hairline)]">
                 <div className="pointer-events-none absolute inset-0">
                   <img
-                    src="/images/hero-freefire.webp"
-                    alt="Blue gaming diamonds on dark surface"
+                    src={heroImageSrc}
+                    alt={`${settings.brandName} banner`}
                     className={`h-full w-full object-cover object-right ${settings.theme.mode === "light"
                         ? "opacity-10"
                         : "opacity-35"
@@ -322,13 +338,11 @@ export function Storefront() {
                   >
                     <div className="lg:col-span-7">
                       <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.06] text-[var(--text-primary)] max-w-xl">
-                        Game top-ups &amp; passes in NPR
+                        {heroTitle}
                       </h1>
 
                       <p className="mt-5 max-w-md text-base sm:text-lg leading-relaxed text-[var(--text-secondary)]">
-                        Direct game currency and subscriptions for Nepal. Pay
-                        via Fonepay QR, upload your receipt, and track delivery
-                        by Order ID.
+                        {heroSubtitle}
                       </p>
 
                       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -336,14 +350,14 @@ export function Storefront() {
                           href="#products"
                           className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
                         >
-                          Browse products
+                          {heroPrimaryCta}
                           <ArrowRightIcon size={15} />
                         </a>
                         <a
                           href="#track"
                           className="inline-flex h-11 items-center justify-center whitespace-nowrap theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent)] active:scale-[0.98]"
                         >
-                          Track order
+                          {heroSecondaryCta}
                         </a>
                       </div>
                     </div>
@@ -617,8 +631,8 @@ export function Storefront() {
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                   <div className="relative overflow-hidden theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-6 lg:p-8">
                     <img
-                      src="/images/hero-freefire.webp"
-                      alt="KM TOPUP storefront showcase"
+                      src={heroImageSrc}
+                      alt={`${settings.brandName} storefront showcase`}
                       className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-right ${settings.theme.mode === "light"
                           ? "opacity-10"
                           : "opacity-35"
@@ -635,11 +649,10 @@ export function Storefront() {
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                       <div className="max-w-xl">
                         <h1 className="text-3xl lg:text-4xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
-                          {settings.brandName} Store
+                          {heroTitle}
                         </h1>
                         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                          Direct game currency, passes, and subscriptions in
-                          NPR. Instant checkout with Fonepay QR.
+                          {heroSubtitle}
                         </p>
                       </div>
 
@@ -813,10 +826,10 @@ export function Storefront() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
                     <div>
                       <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
-                        {settings.brandName} Catalog
+                        {heroTitle}
                       </h1>
                       <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                        Select a product and pay directly with Fonepay QR.
+                        {heroSubtitle}
                       </p>
                     </div>
                     <div className="relative w-full sm:w-72">
@@ -940,25 +953,24 @@ export function Storefront() {
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                   <div className="mx-auto max-w-2xl text-center">
                     <h1 className="text-3xl sm:text-5xl font-medium tracking-[-0.025em] leading-[1.08] text-[var(--text-primary)]">
-                      {settings.brandName}
+                      {heroTitle}
                     </h1>
                     <p className="mt-3 text-sm sm:text-base text-[var(--text-secondary)]">
-                      Direct game currency, passes, and digital subscriptions in
-                      NPR with Fonepay QR verification.
+                      {heroSubtitle}
                     </p>
                     <div className="mt-6 flex items-center justify-center gap-3">
                       <a
                         href="#products"
                         className="inline-flex h-10 items-center gap-2 theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90"
                       >
-                        Browse store
+                        {heroPrimaryCta}
                         <ArrowRightIcon size={14} />
                       </a>
                       <a
                         href="#track"
                         className="inline-flex h-10 items-center theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-5 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                       >
-                        Track order
+                        {heroSecondaryCta}
                       </a>
                     </div>
                   </div>
@@ -1096,10 +1108,10 @@ export function Storefront() {
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                   <div>
                     <h2 className="text-xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
-                      Support
+                      {supportHeadline}
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Reach our team for payment verification or order help.
+                      {supportSubtext}
                     </p>
                   </div>
                   <p className="font-mono text-xs text-[var(--text-muted)]">
@@ -1214,7 +1226,7 @@ export function Storefront() {
             </div>
             <p>
               © {nowMs ? new Date(nowMs).getFullYear() : 2026}{" "}
-              {settings.brandName}. Manual Fonepay verification.
+              {settings.brandName}. {footerTagline}
             </p>
           </div>
         </footer>

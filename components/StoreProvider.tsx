@@ -487,6 +487,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         nextPackages.some((p) => p.image.startsWith("data:image/")) ||
         nextSettings.fonepayQrUrl.startsWith("data:image/") ||
         Boolean(nextSettings.logoUrl?.startsWith("data:image/")) ||
+        Boolean(nextSettings.heroImageUrl?.startsWith("data:image/")) ||
         nextPromotions.some(
           (pr) =>
             Boolean(pr.desktopImage?.startsWith("data:image/")) ||
