@@ -2,6 +2,12 @@
   {
     "id": "free-fire-diamonds",
     "name": "Free Fire Diamonds",
+    "formPreset": "free-fire",
+    "featured": true
+  },
+  {
+    "id": "passes-memberships",
+    "name": "Passes & Memberships",
     "formPreset": "free-fire"
   },
   {
@@ -10,24 +16,19 @@
     "formPreset": "pubg"
   },
   {
-    "id": "passes-memberships",
-    "name": "Passes & Memberships",
-    "formPreset": "free-fire"
-  },
-  {
     "id": "mobile-legends",
     "name": "Mobile Legends Diamonds",
     "formPreset": "mlbb"
   },
   {
-    "id": "valorant",
-    "name": "Valorant",
-    "formPreset": "auto"
-  },
-  {
     "id": "subscriptions",
     "name": "Subscriptions",
     "formPreset": "subscription"
+  },
+  {
+    "id": "valorant",
+    "name": "Valorant",
+    "formPreset": "auto"
   },
   {
     "id": "other-games",
