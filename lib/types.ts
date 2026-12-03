@@ -12,6 +12,7 @@ export interface ProductCategory {
   id: string;
   name: string;
   formPreset?: CheckoutFormPreset;
+  featured?: boolean;
 }
 
 export type PromotionType = "full-banner" | "half-banner" | "simple";

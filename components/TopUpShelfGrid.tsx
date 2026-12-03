@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { CaretRightIcon, LightningIcon } from "@phosphor-icons/react";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
+import { sortCategoriesForDisplay } from "@/lib/promotions";
 import { formatNpr } from "@/lib/storage";
 import type { ProductCategory, TopUpPackage } from "@/lib/types";
 
@@ -32,8 +33,9 @@ export function TopUpShelfGrid({
       items: TopUpPackage[];
     }> = [];
 
+    const orderedCategories = sortCategoriesForDisplay(categories);
     const seenIds = new Set<string>();
-    for (const cat of categories) {
+    for (const cat of orderedCategories) {
       if (selectedCategory !== "all" && cat.id !== selectedCategory) continue;
       const items = packages.filter((p) => p.category === cat.id);
       if (items.length > 0) {

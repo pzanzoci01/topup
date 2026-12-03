@@ -9,8 +9,10 @@ import {
   Persons,
 } from "@gravity-ui/icons";
 import {
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowSquareOutIcon,
+  ArrowUpIcon,
   CheckCircleIcon,
   CheckIcon,
   CopyIcon,
@@ -50,7 +52,11 @@ import {
   convertImageToWebP,
   resolveCmsMediaUrl,
 } from "@/lib/githubCms";
-import { getPromotionStats } from "@/lib/promotions";
+import {
+  getPromotionStats,
+  isOtherGamesCategory,
+  sortCategoriesForDisplay,
+} from "@/lib/promotions";
 import {
   exportDatabaseBackup,
   formatNpr,
@@ -408,6 +414,53 @@ export function AdminDashboard() {
     setNewCategoryPreset("auto");
     setNewPkgCategory(id);
     await handleSimpleSave({ categories: next });
+  };
+
+  const orderedAdminCategories = sortCategoriesForDisplay(categories);
+
+  const categoryGroup = (cat: ProductCategory) =>
+    isOtherGamesCategory(cat) ? 2 : cat.featured ? 0 : 1;
+
+  const handleMoveCategory = async (catId: string, dir: -1 | 1) => {
+    const list = [...orderedAdminCategories];
+    const idx = list.findIndex((c) => c.id === catId);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= list.length) return;
+    if (categoryGroup(list[idx]) !== categoryGroup(list[target])) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    updateCategories(list, true);
+    await handleSimpleSave({ categories: list, forceSync: true });
+  };
+
+  const handleTogglePinCategory = async (catId: string) => {
+    const next = sortCategoriesForDisplay(
+      orderedAdminCategories.map((c) =>
+        c.id === catId && !isOtherGamesCategory(c)
+          ? { ...c, featured: !c.featured }
+          : c
+      )
+    );
+    updateCategories(next, true);
+    await handleSimpleSave({ categories: next, forceSync: true });
+  };
+
+  const handleMoveProduct = async (pkgId: string, dir: -1 | 1) => {
+    const idx = packages.findIndex((p) => p.id === pkgId);
+    if (idx < 0) return;
+    const cat = packages[idx].category;
+    let target = idx + dir;
+    while (
+      target >= 0 &&
+      target < packages.length &&
+      packages[target].category !== cat
+    ) {
+      target += dir;
+    }
+    if (target < 0 || target >= packages.length) return;
+    const next = [...packages];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    updatePackages(next, true);
+    await handleSimpleSave({ packages: next, forceSync: true });
   };
 
   const handleDeleteCategory = async (catId: string) => {
@@ -979,11 +1032,10 @@ export function AdminDashboard() {
                 <span className="flex items-center gap-2.5">
                   {item.icon === "persons" ? (
                     <Persons
-                      className={`h-4 w-4 ${
-                        active
+                      className={`h-4 w-4 ${active
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--text-muted)]"
-                      }`}
+                        }`}
                     />
                   ) : (
                     <DatabaseIcon
@@ -1453,32 +1505,92 @@ export function AdminDashboard() {
                   </form>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {categories.map((cat) => {
+                <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+                  This is the order shown on the store. Pin a category to keep it on top, use the arrows to move it.
+                </p>
+                <div className="mt-2 divide-y divide-[var(--border-hairline)] theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+                  {orderedAdminCategories.map((cat, idx) => {
                     const count = packages.filter(
                       (p) => p.category === cat.id
                     ).length;
+                    const isOther = isOtherGamesCategory(cat);
+                    const prev = orderedAdminCategories[idx - 1];
+                    const nextCat = orderedAdminCategories[idx + 1];
+                    const canUp =
+                      !!prev && categoryGroup(prev) === categoryGroup(cat);
+                    const canDown =
+                      !!nextCat &&
+                      categoryGroup(nextCat) === categoryGroup(cat);
                     return (
                       <div
                         key={cat.id}
-                        className="inline-flex items-center gap-2 theme-control border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-1.5 text-xs"
+                        className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
                       >
-                        <span className="text-[var(--text-primary)]">
-                          {cat.name}
-                        </span>
-                        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                          {count}
-                        </span>
-                        {count === 0 && categories.length > 1 && (
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                            {idx + 1}
+                          </span>
+                          <span className="text-[var(--text-primary)] truncate">
+                            {cat.name}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                            ({count})
+                          </span>
+                          {cat.featured && !isOther && (
+                            <span className="rounded border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-ink)]">
+                              Pinned
+                            </span>
+                          )}
+                          {isOther && (
+                            <span className="rounded border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                              Game without any categories are shown here
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {!isOther && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleTogglePinCategory(cat.id)
+                              }
+                              className={`h-7 theme-control border px-2 text-[11px] font-medium ${cat.featured
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                }`}
+                            >
+                              {cat.featured ? "Unpin" : "Pin to top"}
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => void handleDeleteCategory(cat.id)}
-                            aria-label={`Remove ${cat.name}`}
-                            className="text-[var(--text-muted)] hover:text-[#e5484d]"
+                            disabled={!canUp}
+                            onClick={() => void handleMoveCategory(cat.id, -1)}
+                            aria-label={`Move ${cat.name} up`}
+                            className="flex h-7 w-7 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                           >
-                            <XIcon size={12} />
+                            <ArrowUpIcon size={12} />
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            disabled={!canDown}
+                            onClick={() => void handleMoveCategory(cat.id, 1)}
+                            aria-label={`Move ${cat.name} down`}
+                            className="flex h-7 w-7 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          >
+                            <ArrowDownIcon size={12} />
+                          </button>
+                          {count === 0 && categories.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteCategory(cat.id)}
+                              aria-label={`Remove ${cat.name}`}
+                              className="flex h-7 w-7 items-center justify-center text-[var(--text-muted)] hover:text-[#e5484d]"
+                            >
+                              <XIcon size={12} />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -1626,7 +1738,7 @@ export function AdminDashboard() {
                 >
                   All ({packages.length})
                 </button>
-                {categories.map((cat) => {
+                {orderedAdminCategories.map((cat) => {
                   const count = packages.filter(
                     (p) => p.category === cat.id
                   ).length;
@@ -1687,6 +1799,24 @@ export function AdminDashboard() {
                       </button>
 
                       <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleMoveProduct(pkg.id, -1)}
+                          aria-label={`Move ${pkg.name} earlier`}
+                          title="Move earlier in its category"
+                          className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          <ArrowUpIcon size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleMoveProduct(pkg.id, 1)}
+                          aria-label={`Move ${pkg.name} later`}
+                          title="Move later in its category"
+                          className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          <ArrowDownIcon size={13} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -2100,7 +2230,7 @@ export function AdminDashboard() {
                       </button>
                       {draftSettings.heroImageUrl &&
                         draftSettings.heroImageUrl !==
-                          "/images/hero-freefire.webp" && (
+                        "/images/hero-freefire.webp" && (
                           <button
                             type="button"
                             onClick={() => void handleResetHeroImage()}
@@ -2490,11 +2620,10 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => setAppearancePreviewMode("desktop")}
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
-                          appearancePreviewMode === "desktop"
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${appearancePreviewMode === "desktop"
                             ? "bg-[var(--bg-raised)] text-[var(--text-primary)]"
                             : "text-[var(--text-muted)]"
-                        }`}
+                          }`}
                       >
                         <DesktopIcon size={13} />
                         Desktop
@@ -2502,11 +2631,10 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => setAppearancePreviewMode("mobile")}
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
-                          appearancePreviewMode === "mobile"
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${appearancePreviewMode === "mobile"
                             ? "bg-[var(--bg-raised)] text-[var(--text-primary)]"
                             : "text-[var(--text-muted)]"
-                        }`}
+                          }`}
                       >
                         <DeviceMobileIcon size={13} />
                         Mobile

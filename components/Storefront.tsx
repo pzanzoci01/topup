@@ -23,6 +23,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
+import { sortCategoriesForDisplay } from "@/lib/promotions";
 import {
   formatNpr,
   formatRelativeTime,
@@ -51,12 +52,17 @@ export function Storefront() {
     [packages]
   );
 
+  const orderedCategories = useMemo(
+    () => sortCategoriesForDisplay(categories),
+    [categories]
+  );
+
   const activeCategories = useMemo(
     () =>
-      categories.filter((cat) =>
+      orderedCategories.filter((cat) =>
         availablePackages.some((p) => p.category === cat.id)
       ),
-    [categories, availablePackages]
+    [orderedCategories, availablePackages]
   );
 
   const categoryMap = useMemo(() => {

@@ -26,7 +26,10 @@ import {
   resolveCmsMediaUrl,
   sendOrderScreenshotToGmail,
 } from "@/lib/githubCms";
-import { resolveCheckoutFieldConfig } from "@/lib/promotions";
+import {
+  resolveCheckoutFieldConfig,
+  sortCategoriesForDisplay,
+} from "@/lib/promotions";
 import { formatNpr, generateOrderId } from "@/lib/storage";
 import type { Order, TopUpPackage } from "@/lib/types";
 
@@ -120,7 +123,7 @@ export function OrderModal({
 
   const categoriesWithStock = useMemo(
     () =>
-      categories.filter((c) =>
+      sortCategoriesForDisplay(categories).filter((c) =>
         inStockPackages.some((p) => p.category === c.id)
       ),
     [categories, inStockPackages]

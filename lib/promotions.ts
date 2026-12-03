@@ -6,6 +6,48 @@ import type {
 } from "./types";
 
 /**
+ * Identifies the catch-all "Other Games" category so it always renders last.
+ */
+export function isOtherGamesCategory(
+  cat: Pick<ProductCategory, "id" | "name">
+): boolean {
+  const id = cat.id.trim().toLowerCase();
+  const name = cat.name.trim().toLowerCase();
+  return (
+    id === "other-games" ||
+    id === "other" ||
+    name === "other games" ||
+    name === "other"
+  );
+}
+
+/**
+ * Orders categories consistently for both storefront and admin views:
+ * 1. Pinned / featured categories (in admin-arranged order)
+ * 2. Regular categories (in admin-arranged order)
+ * 3. "Other Games" always pinned last
+ */
+export function sortCategoriesForDisplay(
+  categories: ProductCategory[]
+): ProductCategory[] {
+  const pinned: ProductCategory[] = [];
+  const regular: ProductCategory[] = [];
+  const other: ProductCategory[] = [];
+
+  for (const cat of categories) {
+    if (isOtherGamesCategory(cat)) {
+      other.push({ ...cat, featured: false });
+    } else if (cat.featured) {
+      pinned.push(cat);
+    } else {
+      regular.push(cat);
+    }
+  }
+
+  return [...pinned, ...regular, ...other];
+}
+
+/**
  * Parses a schedule timestamp consistently.
  * Datetime-local values without an explicit offset are interpreted in Nepal Time (+05:45).
  */
