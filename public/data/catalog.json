@@ -156,7 +156,7 @@
     "category": "mobile-legends",
     "priceNpr": 620,
     "deliveryTime": "5–10 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/257-diamonds-mx9j9mzq.webp"
   },
   {
@@ -166,7 +166,7 @@
     "category": "mobile-legends",
     "priceNpr": 1650,
     "deliveryTime": "5–15 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/706-diamonds-mx9j9mzq.webp"
   },
   {
@@ -176,7 +176,7 @@
     "category": "mobile-legends",
     "priceNpr": 260,
     "deliveryTime": "5–10 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/mlbb-weekly-pass-mx9j9mzr.webp"
   },
   {
@@ -206,7 +206,7 @@
     "category": "subscriptions",
     "priceNpr": 290,
     "deliveryTime": "10–20 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/youtube-premium-1m-mx9iwavb.webp"
   },
   {
@@ -216,7 +216,7 @@
     "category": "subscriptions",
     "priceNpr": 199,
     "deliveryTime": "10–15 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/canva-pro-1-month-mx9iwavb.webp"
   },
   {
@@ -226,7 +226,7 @@
     "category": "subscriptions",
     "priceNpr": 990,
     "deliveryTime": "10–20 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/gemini-ai-pro-1m-mx9iwavc.webp"
   },
   {
@@ -236,7 +236,7 @@
     "category": "other-games",
     "priceNpr": 690,
     "deliveryTime": "5–15 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/genshin-welkin-moon-mx9j9mzr.webp"
   },
   {
@@ -246,7 +246,7 @@
     "category": "valorant",
     "priceNpr": 740,
     "deliveryTime": "5–15 mins",
-    "inStock": false,
+    "inStock": true,
     "image": "/images/products/valorant-475-vp-mx9j9mzr.webp"
   },
   {
