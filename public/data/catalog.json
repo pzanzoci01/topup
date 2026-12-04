@@ -21,63 +21,63 @@
   },
   {
     "id": "ff-520",
-    "name": "520 Diamonds",
+    "name": "610 💎  Diamonds ",
     "diamonds": 520,
     "category": "free-fire-diamonds",
-    "priceNpr": 720,
+    "priceNpr": 500,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/freefire-diamonds/520-diamonds.webp"
+    "image": "/images/products/610-diamonds-mx8xhizk.webp"
   },
   {
     "id": "ff-1060",
-    "name": "1060 Diamonds",
+    "name": "1240 💎 Diamonds ",
     "diamonds": 1060,
     "category": "free-fire-diamonds",
-    "priceNpr": 1520,
+    "priceNpr": 1000,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/freefire-diamonds/1060-diamonds.webp"
+    "image": "/images/products/1240-diamonds-mx8xhizk.webp"
   },
   {
     "id": "ff-2180",
-    "name": "2180 Diamonds",
+    "name": "2530 💎 Diamonds ",
     "diamonds": 2180,
     "category": "free-fire-diamonds",
-    "priceNpr": 2950,
+    "priceNpr": 2030,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/freefire-diamonds/2180-diamonds.webp"
+    "image": "/images/products/2530-diamonds-mx8xhizk.webp"
   },
   {
     "id": "ff-5600",
-    "name": "5600 Diamonds",
+    "name": "5060 💎 Diamonds ",
     "diamonds": 5600,
     "category": "free-fire-diamonds",
-    "priceNpr": 6990,
+    "priceNpr": 4000,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/freefire-diamonds/5600-diamonds.webp"
+    "image": "/images/products/5060-diamonds-mx8xhizk.webp"
   },
   {
     "id": "pass-weekly",
     "name": "Weekly Membership",
     "diamonds": 450,
     "category": "passes-memberships",
-    "priceNpr": 235,
+    "priceNpr": 195,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/weekly-membership-mx8xhizk.webp"
   },
   {
     "id": "pass-monthly",
     "name": "Monthly Membership",
     "diamonds": 2600,
     "category": "passes-memberships",
-    "priceNpr": 1090,
+    "priceNpr": 970,
     "deliveryTime": "5–15 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/monthly-membership-mx8xhizk.webp"
   },
   {
     "id": "pass-levelup",
