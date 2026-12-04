@@ -176,16 +176,22 @@ export interface CustomerNotification {
 }
 
 export type SocialPlatform =
+  | "tiktok"
   | "facebook"
   | "instagram"
-  | "tiktok"
   | "youtube"
   | "telegram"
   | "whatsapp"
+  | "messenger"
+  | "viber"
   | "discord"
   | "twitter"
-  | "viber"
+  | "snapchat"
+  | "threads"
+  | "reddit"
+  | "linkedin"
   | "twitch"
+  | "pinterest"
   | "website";
 
 export interface SocialLinkItem {
@@ -193,6 +199,7 @@ export interface SocialLinkItem {
   platform: SocialPlatform;
   label: string;
   url: string;
+  iconUrl?: string;
 }
 
 export interface StoreSettings {

@@ -484,6 +484,42 @@ export async function publishCmsFromServer(
     }
   }
 
+  if (Array.isArray(publicConfig.socialLinks)) {
+    const nextSocialLinks = [];
+    for (let i = 0; i < publicConfig.socialLinks.length; i += 1) {
+      const link = publicConfig.socialLinks[i];
+      if (link.iconUrl && link.iconUrl.startsWith("data:image/")) {
+        const base64 = link.iconUrl.split(",")[1];
+        if (base64) {
+          const ext = link.iconUrl.startsWith("data:image/webp")
+            ? "webp"
+            : "png";
+          const fileName = `${slugifyFileName(
+            link.label || link.platform || "social"
+          )}-${Date.now().toString(36)}-${i}.${ext}`;
+          const repoPath = `public/images/social/${fileName}`;
+          const buf = Buffer.from(base64, "base64");
+          candidates.push({
+            repoPath,
+            base64,
+            blobSha: computeGitBlobSha(buf),
+            isImage: true,
+          });
+          nextSocialLinks.push({
+            ...link,
+            iconUrl: `/images/social/${fileName}`,
+          });
+          continue;
+        }
+      }
+      nextSocialLinks.push(link);
+    }
+    nextConfig = {
+      ...nextConfig,
+      socialLinks: nextSocialLinks,
+    };
+  }
+
   const nextPromotions: Promotion[] = [];
   for (let i = 0; i < promotions.length; i += 1) {
     const promo = promotions[i];
