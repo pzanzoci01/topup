@@ -6,9 +6,9 @@
     "featured": true
   },
   {
-    "id": "passes-memberships",
-    "name": "Passes & Memberships",
-    "formPreset": "free-fire"
+    "id": "mobile-legends",
+    "name": "Mobile Legends Diamonds",
+    "formPreset": "mlbb"
   },
   {
     "id": "pubg-uc",
@@ -16,19 +16,19 @@
     "formPreset": "pubg"
   },
   {
-    "id": "subscriptions",
-    "name": "Subscriptions",
-    "formPreset": "subscription"
-  },
-  {
-    "id": "mobile-legends",
-    "name": "Mobile Legends Diamonds",
-    "formPreset": "mlbb"
-  },
-  {
     "id": "valorant",
     "name": "Valorant",
     "formPreset": "auto"
+  },
+  {
+    "id": "passes-memberships",
+    "name": "Passes & Memberships",
+    "formPreset": "free-fire"
+  },
+  {
+    "id": "subscriptions",
+    "name": "Subscriptions",
+    "formPreset": "subscription"
   },
   {
     "id": "other-games",

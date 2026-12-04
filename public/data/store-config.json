@@ -5,7 +5,7 @@
   "heroSubtitle": "Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification.",
   "heroPrimaryCta": "Browse products",
   "heroSecondaryCta": "Track order",
-  "heroImageUrl": "/images/hero-banner.webp",
+  "heroImageUrl": "/images/hero-freefire.webp",
   "supportHeadline": "Support",
   "supportSubtext": "Reach our team for payment verification or order help.",
   "footerTagline": "Manual Fonepay verification.",
@@ -16,19 +16,51 @@
   "whatsappNumber": "+977 9888888888",
   "telegramHandle": "@kmtopup",
   "facebookUrl": "https://facebook.com",
-  "instagramUrl": "",
-  "tiktokUrl": "",
+  "instagramUrl": "Https://instagram.com",
+  "tiktokUrl": "Https://tiktok.com",
   "youtubeUrl": "https://youtube.com",
   "supportHours": "7:00 AM – 11:00 PM NPT",
   "orderGmail": "58a0ed74d2c04505bd10c8e49ca386b1",
   "optionalEmails": "",
   "theme": {
-    "mode": "midnight",
-    "accent": "#059669",
+    "mode": "navy",
+    "accent": "#f59e0b",
     "font": "outfit",
     "radius": "balanced",
     "density": "comfortable",
-    "homepageLayout": "app",
+    "homepageLayout": "topup-grid",
     "mobileAppMode": true
-  }
+  },
+  "socialLinks": [
+    {
+      "id": "social-facebook",
+      "platform": "facebook",
+      "label": "Facebook",
+      "url": "https://facebook.com"
+    },
+    {
+      "id": "social-youtube",
+      "platform": "youtube",
+      "label": "YouTube",
+      "url": "https://youtube.com"
+    },
+    {
+      "id": "social-telegram",
+      "platform": "telegram",
+      "label": "Telegram",
+      "url": "@kmtopup"
+    },
+    {
+      "id": "social-mx93tif5-rui",
+      "platform": "tiktok",
+      "label": "Tiktok",
+      "url": "Https://tiktok.com"
+    },
+    {
+      "id": "social-mx93u9pr-1pd",
+      "platform": "instagram",
+      "label": "Instagram",
+      "url": "Https://instagram.com"
+    }
+  ]
 }
