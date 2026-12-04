@@ -193,6 +193,8 @@ export interface StoreSettings {
   whatsappNumber: string;
   telegramHandle: string;
   facebookUrl: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
   youtubeUrl: string;
   supportHours: string;
   orderGmail: string;

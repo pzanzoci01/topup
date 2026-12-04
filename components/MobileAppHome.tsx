@@ -19,11 +19,17 @@ import {
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
 import { CustomerGuideSection } from "@/components/CustomerGuideSection";
+import { FloatingWidgets } from "@/components/FloatingWidgets";
 import { LatestCompletedOrders } from "@/components/LatestCompletedOrders";
 import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
+import {
+  getActiveSocialLinks,
+  normalizeTelegramHref,
+  SocialLinksBar,
+} from "@/components/SocialLinksBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
@@ -382,6 +388,16 @@ export function MobileAppHome({
               supportHours={settings.supportHours}
               compact
             />
+
+            {/* Follow Us Social Media Card */}
+            {getActiveSocialLinks(settings, true).length > 0 && (
+              <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                  Follow us
+                </p>
+                <SocialLinksBar settings={settings} />
+              </div>
+            )}
           </>
         )}
 
@@ -530,28 +546,42 @@ export function MobileAppHome({
                   </span>
                 </a>
 
-                <a
-                  href={`https://t.me/${settings.telegramHandle.replace(/^@/, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-between theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] px-4 py-3 text-sm"
-                >
-                  <span className="flex items-center gap-2.5 text-[var(--text-primary)]">
-                    <TelegramLogoIcon
-                      size={17}
-                      className="text-[var(--accent-ink)]"
-                    />
-                    Telegram
-                  </span>
-                  <span className="text-xs text-[var(--text-secondary)]">
-                    {settings.telegramHandle}
-                  </span>
-                </a>
+                {settings.telegramHandle?.trim() && (
+                  <a
+                    href={normalizeTelegramHref(settings.telegramHandle)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-between theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] px-4 py-3 text-sm"
+                  >
+                    <span className="flex items-center gap-2.5 text-[var(--text-primary)]">
+                      <TelegramLogoIcon
+                        size={17}
+                        className="text-[var(--accent-ink)]"
+                      />
+                      Telegram
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      {settings.telegramHandle}
+                    </span>
+                  </a>
+                )}
+
+                {getActiveSocialLinks(settings, false).length > 0 && (
+                  <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
+                    <p className="text-xs font-medium text-[var(--text-muted)]">
+                      Follow us on social media
+                    </p>
+                    <SocialLinksBar settings={settings} includeTelegram={false} />
+                  </div>
+                )}
               </div>
             </div>
           </div>
         )}
       </main>
+
+      {/* Floating Contact Us Bubble (positioned cleanly above bottom nav) */}
+      <FloatingWidgets aboveBottomNav />
 
       {/* Fixed Bottom App Navigation Bar */}
       <nav

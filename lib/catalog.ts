@@ -308,6 +308,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   whatsappNumber: "+977 9888888888",
   telegramHandle: "@kmtopup",
   facebookUrl: "https://facebook.com",
+  instagramUrl: "",
+  tiktokUrl: "",
   youtubeUrl: "https://youtube.com",
   supportHours: "7:00 AM – 11:00 PM NPT",
   orderGmail: "58a0ed74d2c04505bd10c8e49ca386b1",

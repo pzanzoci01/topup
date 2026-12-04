@@ -4,12 +4,10 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRightIcon,
-  FacebookLogoIcon,
   MagnifyingGlassIcon,
   PhoneIcon,
   TelegramLogoIcon,
   WhatsappLogoIcon,
-  YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
 import { CustomerGuideSection } from "@/components/CustomerGuideSection";
@@ -22,6 +20,11 @@ import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
+import {
+  getActiveSocialLinks,
+  normalizeTelegramHref,
+  SocialLinksBar,
+} from "@/components/SocialLinksBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GameCardsStrip, TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
@@ -1285,7 +1288,7 @@ export function Storefront() {
                   </a>
 
                   <a
-                    href={`https://t.me/${settings.telegramHandle.replace(/^@/, "")}`}
+                    href={normalizeTelegramHref(settings.telegramHandle) || "https://t.me"}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 transition-colors duration-150 hover:border-[var(--border-strong)]"
@@ -1304,31 +1307,18 @@ export function Storefront() {
                     </div>
                   </a>
 
-                  <div className="flex items-center justify-between gap-2 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
-                    <span className="text-sm font-medium text-[var(--text-primary)]">
-                      Social
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={settings.facebookUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Facebook"
-                        className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      >
-                        <FacebookLogoIcon size={16} />
-                      </a>
-                      <a
-                        href={settings.youtubeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="YouTube"
-                        className="flex h-8 w-8 items-center justify-center theme-control border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      >
-                        <YoutubeLogoIcon size={16} />
-                      </a>
+                  {getActiveSocialLinks(settings, false).length > 0 && (
+                    <div className="flex flex-col justify-between gap-2.5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4">
+                      <span className="text-sm font-medium text-[var(--text-primary)]">
+                        Follow us
+                      </span>
+                      <SocialLinksBar
+                        settings={settings}
+                        includeTelegram={false}
+                        compact
+                      />
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
