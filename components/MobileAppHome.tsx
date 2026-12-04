@@ -515,12 +515,31 @@ export function MobileAppHome({
         {tab === "support" && (
           <div className="space-y-3 pt-2">
             <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-              <h2 className="text-lg font-medium text-[var(--text-primary)]">
-                Need help
-              </h2>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {settings.supportHours}
-              </p>
+              <div className="space-y-2.5">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                  We&apos;re Always Here to Help! 💚
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Need help with your top-up? Have questions before placing an
+                  order?
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Don&apos;t worry! Our friendly support team is always ready to
+                  assist you. Whether you need help with payments, orders, or
+                  choosing the right package, we&apos;re just one message away.
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Your trust and satisfaction are our priority. Feel free to
+                  contact us anytime during our support hours. We&apos;re happy
+                  to help! 😊
+                </p>
+                <p className="text-xs font-semibold text-[var(--price-accent)]">
+                  KM TopUp – Your Trusted Top-Up Partner.
+                </p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                  Support hours: {settings.supportHours}
+                </p>
+              </div>
 
               <div className="mt-4 space-y-2.5">
                 <a

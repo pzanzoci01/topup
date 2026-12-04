@@ -46,6 +46,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { AdminPromotionsSection } from "@/components/AdminPromotionsSection";
+import { AdminSocialLinksManager } from "@/components/AdminSocialLinksManager";
 import { BrandMark } from "@/components/BrandMark";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
@@ -1039,7 +1040,7 @@ export function AdminDashboard() {
       },
       {
         key: "qr",
-        label: "QR & Email",
+        label: "QR & Contact",
         icon: QrCodeIcon,
       },
       {
@@ -2196,109 +2197,11 @@ export function AdminDashboard() {
                   />
                 </div>
 
-                {/* Social Media Links (Follow Us) */}
-                <div className="pt-3 border-t border-[var(--border-hairline)] space-y-3">
-                  <div>
-                    <h3 className="text-sm font-medium text-[var(--text-primary)]">
-                      Social media links (Follow us)
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                      Shown in the Contact Us bubble, Support section, and homepage. Leave any field blank to hide that icon.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Facebook URL
-                      </label>
-                      <input
-                        type="text"
-                        value={draftSettings.facebookUrl || ""}
-                        onChange={(e) =>
-                          setDraftSettings({
-                            ...draftSettings,
-                            facebookUrl: e.target.value,
-                          })
-                        }
-                        placeholder="https://facebook.com/yourpage"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Instagram URL
-                      </label>
-                      <input
-                        type="text"
-                        value={draftSettings.instagramUrl || ""}
-                        onChange={(e) =>
-                          setDraftSettings({
-                            ...draftSettings,
-                            instagramUrl: e.target.value,
-                          })
-                        }
-                        placeholder="https://instagram.com/yourhandle"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        TikTok URL
-                      </label>
-                      <input
-                        type="text"
-                        value={draftSettings.tiktokUrl || ""}
-                        onChange={(e) =>
-                          setDraftSettings({
-                            ...draftSettings,
-                            tiktokUrl: e.target.value,
-                          })
-                        }
-                        placeholder="https://tiktok.com/@yourhandle"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        YouTube URL
-                      </label>
-                      <input
-                        type="text"
-                        value={draftSettings.youtubeUrl || ""}
-                        onChange={(e) =>
-                          setDraftSettings({
-                            ...draftSettings,
-                            youtubeUrl: e.target.value,
-                          })
-                        }
-                        placeholder="https://youtube.com/@yourchannel"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 sm:col-span-2">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Telegram handle or URL
-                      </label>
-                      <input
-                        type="text"
-                        value={draftSettings.telegramHandle || ""}
-                        onChange={(e) =>
-                          setDraftSettings({
-                            ...draftSettings,
-                            telegramHandle: e.target.value,
-                          })
-                        }
-                        placeholder="@kmtopup or https://t.me/kmtopup"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
+                {/* Dynamic Social Media & Contact Bubble Links Manager */}
+                <AdminSocialLinksManager
+                  settings={draftSettings}
+                  onChange={setDraftSettings}
+                />
 
                 <div className="pt-1">
                   <button

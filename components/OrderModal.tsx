@@ -363,7 +363,7 @@ export function OrderModal({
     >
       <div className="relative w-full max-w-4xl rounded-t-2xl sm:rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] shadow-2xl shadow-black/60 overflow-hidden max-h-[94dvh] flex flex-col">
         {/* Top Game / Category Hero Banner */}
-        <div className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-deep)] px-5 py-4 sm:px-6">
+        <div className="relative shrink-0 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-deep)] px-5 py-4 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={resolveCmsMediaUrl(bannerCoverImage)}
@@ -442,7 +442,7 @@ export function OrderModal({
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
           {createdOrder ? (
             <div className="mx-auto max-w-lg py-4 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#4cc38a]/15 text-[#4cc38a]">

@@ -17,7 +17,7 @@ import {
   DEFAULT_THEME,
   SEED_ORDERS,
 } from "@/lib/catalog";
-import { syncStoreViaServerApi } from "@/lib/githubCms";
+import { resolveCmsMediaUrl, syncStoreViaServerApi } from "@/lib/githubCms";
 import {
   clearNotifications as clearStoredNotifications,
   createOrder as createStoredOrder,
@@ -198,6 +198,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       FONT_VAR_MAP[theme.font] || FONT_VAR_MAP.geist
     );
   }, [settings.theme]);
+
+  // Dynamically sync browser tab favicon & Apple touch icon whenever Admin changes the logo
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const rawLogo = settings.logoUrl?.trim();
+    const versionTag = lastSyncedAt || Date.now();
+    const iconHref = rawLogo
+      ? rawLogo.startsWith("data:image/")
+        ? rawLogo
+        : `${resolveCmsMediaUrl(rawLogo)}${
+            resolveCmsMediaUrl(rawLogo).includes("?") ? "&" : "?"
+          }v=${versionTag}`
+      : `/api/cms/icon?size=64&v=${versionTag}`;
+
+    const appleHref = rawLogo?.startsWith("data:image/")
+      ? rawLogo
+      : `/api/cms/icon?size=180&v=${versionTag}`;
+
+    const upsertLink = (rel: string, href: string) => {
+      let el = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!el) {
+        el = document.createElement("link");
+        el.rel = rel;
+        document.head.appendChild(el);
+      }
+      el.href = href;
+    };
+
+    upsertLink("icon", iconHref);
+    upsertLink("shortcut icon", iconHref);
+    upsertLink("apple-touch-icon", appleHref);
+  }, [settings.logoUrl, lastSyncedAt]);
 
   const flushRemoteSync = useCallback(
     async (opts?: {

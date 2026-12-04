@@ -90,10 +90,9 @@ export function FloatingWidgets({
                   href={phoneHref}
                   className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)] transition-colors"
                 >
-                  <PhoneIcon
-                    size={16}
-                    className="text-[var(--text-secondary)] shrink-0"
-                  />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#38bdf8]/15 text-[#38bdf8]">
+                    <PhoneIcon size={14} weight="fill" />
+                  </span>
                   <span className="font-mono tabular-nums">
                     {settings.phoneNumber}
                   </span>
@@ -135,7 +134,7 @@ export function FloatingWidgets({
                   <p className="mb-2 text-[11px] font-medium text-[var(--text-muted)]">
                     Follow us
                   </p>
-                  <SocialLinksBar settings={settings} compact />
+                  <SocialLinksBar settings={settings} compact colorful />
                 </div>
               )}
             </div>

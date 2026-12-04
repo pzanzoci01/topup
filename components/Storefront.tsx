@@ -140,10 +140,6 @@ export function Storefront() {
   const heroImageSrc = resolveCmsMediaUrl(
     settings.heroImageUrl?.trim() || "/images/hero-freefire.webp"
   );
-  const supportHeadline = settings.supportHeadline?.trim() || "Support";
-  const supportSubtext =
-    settings.supportSubtext?.trim() ||
-    "Reach our team for payment verification or order help.";
   const footerTagline =
     settings.footerTagline?.trim() || "Manual Fonepay verification.";
 
@@ -1234,16 +1230,28 @@ export function Storefront() {
           <section id="support" className="scroll-mt-20 pb-20 pt-4">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
               <div className="theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6 sm:p-8">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-                  <div>
-                    <h2 className="text-xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
-                      {supportHeadline}
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+                  <div className="max-w-2xl space-y-2.5">
+                    <h2 className="text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                      We&apos;re Always Here to Help! 💚
                     </h2>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      {supportSubtext}
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      Need help with your top-up? Have questions before placing
+                      an order? Don&apos;t worry! Our friendly support team is
+                      always ready to assist you. Whether you need help with
+                      payments, orders, or choosing the right package, we&apos;re
+                      just one message away.
+                    </p>
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      Your trust and satisfaction are our priority. Feel free to
+                      contact us anytime during our support hours. We&apos;re
+                      happy to help! 😊
+                    </p>
+                    <p className="text-xs font-semibold text-[var(--price-accent)]">
+                      KM TopUp – Your Trusted Top-Up Partner.
                     </p>
                   </div>
-                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                  <p className="font-mono text-xs text-[var(--text-muted)] shrink-0">
                     {settings.supportHours}
                   </p>
                 </div>

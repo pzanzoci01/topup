@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 import type {
   ProductCategory,
   Promotion,
@@ -415,6 +416,45 @@ export async function publishCmsFromServer(
         ...nextConfig,
         logoUrl: `/images/brand-logo.${ext}`,
       };
+
+      // Automatically regenerate all PWA & Apple Touch PNG icons from the new logo
+      try {
+        const iconSpecs = [
+          { path: "public/icons/icon-192.png", size: 192, pad: 16 },
+          { path: "public/icons/icon-512.png", size: 512, pad: 42 },
+          { path: "public/icons/icon-maskable-512.png", size: 512, pad: 84 },
+          { path: "public/icons/apple-touch-icon.png", size: 180, pad: 14 },
+        ];
+        for (const spec of iconSpecs) {
+          const inner = spec.size - spec.pad * 2;
+          const resized = await sharp(buf)
+            .resize(inner, inner, {
+              fit: "contain",
+              background: { r: 12, g: 18, b: 32, alpha: 0 },
+            })
+            .png()
+            .toBuffer();
+          const pngBuf = await sharp({
+            create: {
+              width: spec.size,
+              height: spec.size,
+              channels: 4,
+              background: { r: 12, g: 18, b: 32, alpha: 1 },
+            },
+          })
+            .composite([{ input: resized, gravity: "center" }])
+            .png()
+            .toBuffer();
+          candidates.push({
+            repoPath: spec.path,
+            base64: pngBuf.toString("base64"),
+            blobSha: computeGitBlobSha(pngBuf),
+            isImage: true,
+          });
+        }
+      } catch {
+        // fallback gracefully if sharp fails
+      }
     }
   }
 

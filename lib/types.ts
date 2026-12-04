@@ -175,6 +175,26 @@ export interface CustomerNotification {
   read: boolean;
 }
 
+export type SocialPlatform =
+  | "facebook"
+  | "instagram"
+  | "tiktok"
+  | "youtube"
+  | "telegram"
+  | "whatsapp"
+  | "discord"
+  | "twitter"
+  | "viber"
+  | "twitch"
+  | "website";
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  label: string;
+  url: string;
+}
+
 export interface StoreSettings {
   brandName: string;
   logoUrl?: string;
@@ -196,6 +216,7 @@ export interface StoreSettings {
   instagramUrl?: string;
   tiktokUrl?: string;
   youtubeUrl: string;
+  socialLinks?: SocialLinkItem[];
   supportHours: string;
   orderGmail: string;
   optionalEmails: string;

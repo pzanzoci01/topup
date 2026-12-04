@@ -1,21 +1,10 @@
 // KM TopUp PWA Service Worker
-// Enables Android & Desktop installation while keeping API, CMS, orders, and admin strictly network-only.
+// Enables Android & Desktop installation while keeping API, CMS, icons, orders, and admin fresh.
 
-const CACHE_NAME = "km-topup-shell-v1";
-const STATIC_ASSETS = [
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
-];
+const CACHE_NAME = "km-topup-shell-v2";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener("install", () => {
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -40,11 +29,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API, CMS data/media, or admin routes
+  // Never intercept API, CMS data/media/icons, or admin routes
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/ad-min") ||
-    url.pathname.startsWith("/data/")
+    url.pathname.startsWith("/data/") ||
+    url.pathname.startsWith("/icons/")
   ) {
     return;
   }
@@ -53,14 +43,6 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).catch(() => caches.match("/") || Response.error())
-    );
-    return;
-  }
-
-  // Cache-first only for static PWA icons
-  if (url.pathname.startsWith("/icons/")) {
-    event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req))
     );
   }
 });
