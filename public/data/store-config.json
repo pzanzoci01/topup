@@ -5,7 +5,7 @@
   "heroSubtitle": "Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification.",
   "heroPrimaryCta": "Browse products",
   "heroSecondaryCta": "Track order",
-  "heroImageUrl": "/images/hero-freefire.webp",
+  "heroImageUrl": "/images/hero-banner.webp",
   "supportHeadline": "Support",
   "supportSubtext": "Reach our team for payment verification or order help.",
   "footerTagline": "Manual Fonepay verification.",
@@ -16,6 +16,8 @@
   "whatsappNumber": "+977 9888888888",
   "telegramHandle": "@kmtopup",
   "facebookUrl": "https://facebook.com",
+  "instagramUrl": "",
+  "tiktokUrl": "",
   "youtubeUrl": "https://youtube.com",
   "supportHours": "7:00 AM – 11:00 PM NPT",
   "orderGmail": "58a0ed74d2c04505bd10c8e49ca386b1",
@@ -24,9 +26,9 @@
     "mode": "midnight",
     "accent": "#059669",
     "font": "outfit",
-    "radius": "soft",
+    "radius": "balanced",
     "density": "comfortable",
-    "homepageLayout": "topup-grid",
+    "homepageLayout": "app",
     "mobileAppMode": true
   }
 }
