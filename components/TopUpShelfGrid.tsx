@@ -9,6 +9,7 @@ import {
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
   isOtherGamesCategory,
+  isPassesMembershipCategory,
   isSubscriptionsCategory,
   resolveCategoryCoverImage,
   sortCategoriesForDisplay,
@@ -26,6 +27,7 @@ export interface GameCardItem {
   featured: boolean;
   isOther: boolean;
   isSubscription: boolean;
+  isPassMembership: boolean;
   items: TopUpPackage[];
 }
 
@@ -42,6 +44,8 @@ export function buildGameCards(
     if (items.length === 0) continue;
     const isOther = isOtherGamesCategory(cat);
     const isSubscription = !isOther && isSubscriptionsCategory(cat);
+    const isPassMembership =
+      !isOther && !isSubscription && isPassesMembershipCategory(cat);
     const minPrice = items.reduce(
       (min, p) => (p.priceNpr < min ? p.priceNpr : min),
       items[0].priceNpr
@@ -56,6 +60,7 @@ export function buildGameCards(
       featured: Boolean(cat.featured && !isOther),
       isOther,
       isSubscription,
+      isPassMembership,
       items,
     });
     seenIds.add(cat.id);
@@ -86,6 +91,7 @@ export function buildGameCards(
         featured: false,
         isOther: true,
         isSubscription: false,
+        isPassMembership: false,
         items: uncategorized,
       });
     }
@@ -259,11 +265,14 @@ export function TopUpShelfGrid({
     }
 
     const pinnedTopUpGames = gameCards.filter(
-      (g) => g.featured && !g.isSubscription && !g.isOther
+      (g) =>
+        g.featured && !g.isSubscription && !g.isPassMembership && !g.isOther
     );
     const regularTopUpGames = gameCards.filter(
-      (g) => !g.featured && !g.isSubscription && !g.isOther
+      (g) =>
+        !g.featured && !g.isSubscription && !g.isPassMembership && !g.isOther
     );
+    const passMembershipShelves = gameCards.filter((g) => g.isPassMembership);
     const pinnedSubscriptionShelves = gameCards.filter(
       (g) => g.isSubscription && g.featured
     );
@@ -371,6 +380,9 @@ export function TopUpShelfGrid({
       <div className={compactMobile ? "space-y-6" : "space-y-8"}>
         {/* Pinned Subscriptions (only if admin pinned Subscriptions to top) */}
         {pinnedSubscriptionShelves.map(renderDirectProductShelf)}
+
+        {/* Passes & Memberships shown directly on homepage for instant access */}
+        {passMembershipShelves.map(renderDirectProductShelf)}
 
         {/* Clickable Game Cards (click a game to inspect its full price list) */}
         {gameSections.map((section) => (

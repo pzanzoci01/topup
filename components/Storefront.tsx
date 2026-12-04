@@ -12,13 +12,16 @@ import {
   YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
+import { CustomerGuideSection } from "@/components/CustomerGuideSection";
 import { FloatingWidgets } from "@/components/FloatingWidgets";
+import { LatestCompletedOrders } from "@/components/LatestCompletedOrders";
 import { MobileAppHome } from "@/components/MobileAppHome";
 import { Navbar } from "@/components/Navbar";
 import { OrderModal } from "@/components/OrderModal";
 import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
+import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GameCardsStrip, TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
@@ -205,8 +208,14 @@ export function Storefront() {
               <PromotionsShowcase
                 promotions={promotions}
                 nowMs={nowMs}
+                brandName={settings.brandName}
+                onSelectCategory={openGamePriceList}
                 className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8"
               />
+
+              <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 lg:px-8">
+                <PwaInstallButton brandName={settings.brandName} />
+              </div>
 
               <section id="products" className="scroll-mt-20 py-8">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
@@ -474,6 +483,8 @@ export function Storefront() {
               <PromotionsShowcase
                 promotions={promotions}
                 nowMs={nowMs}
+                brandName={settings.brandName}
+                onSelectCategory={openGamePriceList}
                 className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8"
               />
 
@@ -741,6 +752,8 @@ export function Storefront() {
               <PromotionsShowcase
                 promotions={promotions}
                 nowMs={nowMs}
+                brandName={settings.brandName}
+                onSelectCategory={openGamePriceList}
                 className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:px-8"
               />
 
@@ -895,6 +908,8 @@ export function Storefront() {
               <PromotionsShowcase
                 promotions={promotions}
                 nowMs={nowMs}
+                brandName={settings.brandName}
+                onSelectCategory={openGamePriceList}
                 className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8"
               />
 
@@ -1102,6 +1117,8 @@ export function Storefront() {
               <PromotionsShowcase
                 promotions={promotions}
                 nowMs={nowMs}
+                brandName={settings.brandName}
+                onSelectCategory={openGamePriceList}
                 className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8"
               />
 
@@ -1193,6 +1210,22 @@ export function Storefront() {
               />
             </>
           )}
+
+          {/* PWA INSTALL CTA (for non-topup-grid desktop layouts) */}
+          {layout !== "topup-grid" && (
+            <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:px-8">
+              <PwaInstallButton brandName={settings.brandName} />
+            </div>
+          )}
+
+          {/* LATEST COMPLETED ORDERS (Privacy-masked names from real completed orders) */}
+          <LatestCompletedOrders orders={orders} nowMs={nowMs} />
+
+          {/* CUSTOMER GUIDE & STORE DESCRIPTION */}
+          <CustomerGuideSection
+            brandName={settings.brandName}
+            supportHours={settings.supportHours}
+          />
 
           {/* SUPPORT CHANNELS (Shared across all desktop layouts) */}
           <section id="support" className="scroll-mt-20 pb-20 pt-4">

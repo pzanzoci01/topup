@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Geist,
   Geist_Mono,
@@ -39,10 +39,31 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["400", "500", "600"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0c1220",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "KM TOPUP — Game Top-Up & Digital Currency in NPR",
   description:
-    "Direct Free Fire diamonds, PUBG UC, Mobile Legends diamonds, and subscriptions in Nepal with manual Fonepay QR verification.",
+    "Direct Free Fire diamonds, passes, PUBG UC, Mobile Legends diamonds, and subscriptions in Nepal with manual Fonepay QR verification.",
+  applicationName: "KM TopUp",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "KM TopUp",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

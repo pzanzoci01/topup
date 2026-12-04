@@ -61,6 +61,23 @@ export function isSubscriptionsCategory(
 }
 
 /**
+ * Identifies Passes & Memberships categories so Weekly/Monthly/Level-Up passes
+ * appear directly on the homepage for quick customer discovery.
+ */
+export function isPassesMembershipCategory(
+  cat: Pick<ProductCategory, "id" | "name">
+): boolean {
+  const id = cat.id.trim().toLowerCase();
+  const name = cat.name.trim().toLowerCase();
+  return (
+    id.includes("pass") ||
+    id.includes("member") ||
+    name.includes("pass") ||
+    name.includes("member")
+  );
+}
+
+/**
  * Orders categories consistently for both storefront and admin views:
  * 1. Pinned / featured categories (in admin-arranged order)
  * 2. Regular categories (in admin-arranged order)

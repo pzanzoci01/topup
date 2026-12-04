@@ -9,6 +9,7 @@ import {
   SparkleIcon,
   TagIcon,
 } from "@phosphor-icons/react";
+import { PromoBannerCarousel } from "@/components/PromoBannerCarousel";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import { getActivePromotions } from "@/lib/promotions";
 import type {
@@ -319,6 +320,9 @@ interface PromotionsShowcaseProps {
   nowMs: number | null;
   compact?: boolean;
   className?: string;
+  brandName?: string;
+  showPlaceholderBanner?: boolean;
+  onSelectCategory?: (categoryId: string) => void;
 }
 
 export function PromotionsShowcase({
@@ -326,14 +330,20 @@ export function PromotionsShowcase({
   nowMs,
   compact = false,
   className = "",
+  brandName = "KM TOPUP",
+  showPlaceholderBanner = true,
+  onSelectCategory,
 }: PromotionsShowcaseProps) {
   const { fullBanner, halfBanners, simplePromotions } = getActivePromotions(
     promotions,
     nowMs
   );
 
+  const shouldRenderPlaceholder = !fullBanner && showPlaceholderBanner;
+
   const hasAny =
     Boolean(fullBanner) ||
+    shouldRenderPlaceholder ||
     halfBanners.length > 0 ||
     simplePromotions.length > 0;
 
@@ -342,9 +352,17 @@ export function PromotionsShowcase({
   return (
     <section aria-label="Promotions" className={className}>
       <div className={compact ? "space-y-3" : "space-y-4"}>
-        {/* 1. Full-width promotional banner (highest priority) */}
-        {fullBanner && (
+        {/* 1. Custom Full-width banner OR Nepal Placeholder Carousel */}
+        {fullBanner ? (
           <FullWidthPromoBanner promo={fullBanner} compact={compact} />
+        ) : (
+          shouldRenderPlaceholder && (
+            <PromoBannerCarousel
+              brandName={brandName}
+              compact={compact}
+              onSelectCategory={onSelectCategory}
+            />
+          )
         )}
 
         {/* 2. Two half-width banners side-by-side on desktop (auto-adapts if only 1) */}

@@ -18,9 +18,12 @@ import {
   WhatsappLogoIcon,
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/BrandMark";
+import { CustomerGuideSection } from "@/components/CustomerGuideSection";
+import { LatestCompletedOrders } from "@/components/LatestCompletedOrders";
 import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
+import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
@@ -146,6 +149,10 @@ export function MobileAppHome({
           </button>
 
           <div className="flex items-center gap-2">
+            <PwaInstallButton
+              variant="compact"
+              brandName={settings.brandName}
+            />
             {IS_DEV && (
               <Link
                 href="/ad-min/control"
@@ -245,12 +252,17 @@ export function MobileAppHome({
         {/* ==================== TAB: HOME ==================== */}
         {tab === "home" && (
           <>
-            {/* Dynamic Promotions (full-width, half-width, simple — auto-collapses if none) */}
+            {/* Dynamic Promotions or Nepal Placeholder Carousel */}
             <PromotionsShowcase
               promotions={promotions}
               nowMs={nowMs}
+              brandName={settings.brandName}
+              onSelectCategory={onOpenGamePriceList}
               compact
             />
+
+            {/* Install KM TopUp App CTA (Android & iOS PWA) */}
+            <PwaInstallButton brandName={settings.brandName} />
 
             {/* Horizontal Scrollable Quick Game Price List Chips */}
             {activeCategories.length > 1 && (
@@ -355,6 +367,21 @@ export function MobileAppHome({
                 </div>
               </div>
             )}
+
+            {/* Privacy-Masked Latest Completed Orders */}
+            <LatestCompletedOrders
+              orders={orders}
+              nowMs={nowMs}
+              limit={6}
+              compact
+            />
+
+            {/* Customer Guide & Important Info */}
+            <CustomerGuideSection
+              brandName={settings.brandName}
+              supportHours={settings.supportHours}
+              compact
+            />
           </>
         )}
 
