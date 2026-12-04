@@ -137,7 +137,7 @@
     "priceNpr": 210,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/86-diamonds-mx9j9mzq.webp"
   },
   {
     "id": "mlbb-172",
@@ -147,7 +147,7 @@
     "priceNpr": 415,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/172-diamonds-mx9j9mzq.webp"
   },
   {
     "id": "mlbb-257",
@@ -157,7 +157,7 @@
     "priceNpr": 620,
     "deliveryTime": "5–10 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/257-diamonds-mx9j9mzq.webp"
   },
   {
     "id": "mlbb-706",
@@ -167,7 +167,7 @@
     "priceNpr": 1650,
     "deliveryTime": "5–15 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/706-diamonds-mx9j9mzq.webp"
   },
   {
     "id": "mlbb-weekly",
@@ -177,7 +177,7 @@
     "priceNpr": 260,
     "deliveryTime": "5–10 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/mlbb-weekly-pass-mx9j9mzr.webp"
   },
   {
     "id": "sub-netflix-1m",
@@ -237,7 +237,7 @@
     "priceNpr": 690,
     "deliveryTime": "5–15 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/genshin-welkin-moon-mx9j9mzr.webp"
   },
   {
     "id": "other-valorant-475",
@@ -247,7 +247,7 @@
     "priceNpr": 740,
     "deliveryTime": "5–15 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/valorant-475-vp-mx9j9mzr.webp"
   },
   {
     "id": "other-roblox-400",
@@ -267,7 +267,7 @@
     "priceNpr": 1440,
     "deliveryTime": "5–10 mins",
     "inStock": false,
-    "image": "/images/products/valorant-950-vp-mx7ssje8.webp"
+    "image": "/images/products/valorant-950-vp-mx9j9mzr.webp"
   },
   {
     "id": "prod-mx9hkt51",
@@ -277,7 +277,7 @@
     "priceNpr": 19,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/km-mx9j9mzr.webp"
   },
   {
     "id": "ff-2180",
