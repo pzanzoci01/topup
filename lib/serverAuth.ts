@@ -9,7 +9,7 @@ export interface StoredTeamMember {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "staff";
+  role: TeamRole;
   passwordHash: string;
   salt: string;
   createdAt: string;
@@ -154,18 +154,34 @@ export async function listSafeTeamMembers(): Promise<SafeTeamMember[]> {
   const stored = await readTeamMembers();
   const list: SafeTeamMember[] = [];
 
-  if (owner) {
+  const storedOwner = stored.find((m) => m.role === "owner");
+  const ownerEmailLower = storedOwner
+    ? storedOwner.email.toLowerCase()
+    : owner
+      ? owner.email.toLowerCase()
+      : null;
+
+  if (storedOwner) {
+    list.push({
+      id: storedOwner.id,
+      name: storedOwner.name || "Main Admin",
+      email: storedOwner.email,
+      role: "owner",
+      createdAt: storedOwner.createdAt,
+    });
+  } else if (owner) {
     list.push({
       id: "owner-env",
-      name: "Store Owner",
+      name: "Main Admin",
       email: owner.email,
       role: "owner",
-      createdAt: "Environment variable",
+      createdAt: "Main recovery account",
     });
   }
 
   for (const m of stored) {
-    if (owner && m.email.toLowerCase() === owner.email.toLowerCase()) {
+    if (m.role === "owner") continue;
+    if (ownerEmailLower && m.email.toLowerCase() === ownerEmailLower) {
       continue;
     }
     list.push({
@@ -187,22 +203,40 @@ export async function authenticateUser(
   const email = emailInput.trim().toLowerCase();
   if (!email || !passwordInput) return null;
 
-  const owner = getOwnerCredentials();
-  if (
-    owner &&
-    owner.email.toLowerCase() === email &&
-    passwordInput === owner.password
-  ) {
-    return {
-      id: "owner-env",
-      name: "Store Owner",
-      email: owner.email,
-      role: "owner",
-    };
+  const members = await readTeamMembers();
+  const storedOwner = members.find((m) => m.role === "owner");
+
+  if (storedOwner) {
+    if (
+      storedOwner.email.toLowerCase() === email &&
+      verifyPassword(passwordInput, storedOwner.passwordHash, storedOwner.salt)
+    ) {
+      return {
+        id: storedOwner.id,
+        name: storedOwner.name || "Main Admin",
+        email: storedOwner.email,
+        role: "owner",
+      };
+    }
+  } else {
+    const owner = getOwnerCredentials();
+    if (
+      owner &&
+      owner.email.toLowerCase() === email &&
+      passwordInput === owner.password
+    ) {
+      return {
+        id: "owner-env",
+        name: "Main Admin",
+        email: owner.email,
+        role: "owner",
+      };
+    }
   }
 
-  const members = await readTeamMembers();
-  const match = members.find((m) => m.email.toLowerCase() === email);
+  const match = members.find(
+    (m) => m.role !== "owner" && m.email.toLowerCase() === email
+  );
   if (!match) return null;
 
   if (!verifyPassword(passwordInput, match.passwordHash, match.salt)) {

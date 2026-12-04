@@ -40,13 +40,13 @@ import {
   TagIcon,
   TrashIcon,
   UploadSimpleIcon,
-  UserPlusIcon,
   WhatsappLogoIcon,
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { AdminPromotionsSection } from "@/components/AdminPromotionsSection";
 import { AdminSocialLinksManager } from "@/components/AdminSocialLinksManager";
+import { AdminTeamSection } from "@/components/AdminTeamSection";
 import { BrandMark } from "@/components/BrandMark";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useStore } from "@/components/StoreProvider";
@@ -145,6 +145,7 @@ export function AdminDashboard() {
     syncingNow,
     loginAdmin,
     logoutAdmin,
+    refreshSession,
     setOrderStatus,
     removeOrder,
     updateSettings,
@@ -215,15 +216,6 @@ export function AdminDashboard() {
   // Team & Admins management state
   const [teamMembers, setTeamMembers] = useState<SafeTeamMember[]>([]);
   const [loadingTeam, setLoadingTeam] = useState(false);
-  const [teamName, setTeamName] = useState("");
-  const [teamEmail, setTeamEmail] = useState("");
-  const [teamPassword, setTeamPassword] = useState("");
-  const [teamRole, setTeamRole] = useState<"admin" | "staff">("staff");
-  const [teamFeedback, setTeamFeedback] = useState<{
-    tone: "ok" | "error";
-    text: string;
-  } | null>(null);
-  const [submittingTeam, setSubmittingTeam] = useState(false);
 
   // Backup feedback
   const [backupMessage, setBackupMessage] = useState("");
@@ -234,9 +226,6 @@ export function AdminDashboard() {
   const heroBannerFileRef = useRef<HTMLInputElement>(null);
   const newPkgFileRef = useRef<HTMLInputElement>(null);
   const editPkgFileRef = useRef<HTMLInputElement>(null);
-
-  const canManageTeam =
-    sessionUser?.role === "owner" || sessionUser?.role === "admin";
 
   const showNotice = (
     msg: string,
@@ -783,85 +772,6 @@ export function AdminDashboard() {
     syncPreviewFrame();
   };
 
-  // ==================== TEAM & ADMINS ====================
-  const handleAddTeamMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTeamFeedback(null);
-    setSubmittingTeam(true);
-    try {
-      const res = await fetch("/api/team", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: teamName,
-          email: teamEmail,
-          password: teamPassword,
-          role: teamRole,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as {
-        members?: SafeTeamMember[];
-        message?: string;
-        error?: string;
-      } | null;
-
-      if (!res.ok) {
-        setTeamFeedback({
-          tone: "error",
-          text: data?.error || "Could not add account.",
-        });
-        return;
-      }
-
-      setTeamMembers(data?.members || []);
-      setTeamName("");
-      setTeamEmail("");
-      setTeamPassword("");
-      setTeamFeedback({
-        tone: "ok",
-        text: data?.message || "Account added.",
-      });
-    } catch {
-      setTeamFeedback({
-        tone: "error",
-        text: "Network error adding account.",
-      });
-    } finally {
-      setSubmittingTeam(false);
-    }
-  };
-
-  const handleRemoveTeamMember = async (id: string) => {
-    setTeamFeedback(null);
-    try {
-      const res = await fetch("/api/team", {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-      const data = (await res.json().catch(() => null)) as {
-        members?: SafeTeamMember[];
-        error?: string;
-      } | null;
-      if (!res.ok) {
-        setTeamFeedback({
-          tone: "error",
-          text: data?.error || "Could not remove account.",
-        });
-        return;
-      }
-      setTeamMembers(data?.members || []);
-      setTeamFeedback({ tone: "ok", text: "Account removed." });
-    } catch {
-      setTeamFeedback({
-        tone: "error",
-        text: "Network error removing account.",
-      });
-    }
-  };
-
   // ==================== BACKUP ====================
   const handleDownloadBackup = () => {
     const json = exportDatabaseBackup();
@@ -1002,6 +912,15 @@ export function AdminDashboard() {
                 )}
                 {loggingIn ? "Signing in..." : "Sign in"}
               </button>
+
+              <p className="pt-1 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
+                Forgot your password? Ask the{" "}
+                <span className="text-[var(--text-secondary)] font-medium">
+                  Main Admin
+                </span>{" "}
+                to reset it under Team &amp; Admins, then change it yourself
+                after signing in.
+              </p>
             </form>
           </div>
         </main>
@@ -1180,8 +1099,12 @@ export function AdminDashboard() {
             <p className="truncate text-xs font-medium text-[var(--text-primary)]">
               {sessionUser.name}
             </p>
-            <span className="rounded bg-[var(--bg-raised)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-ink)] capitalize">
-              {sessionUser.role}
+            <span className="rounded bg-[var(--bg-raised)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-ink)]">
+              {sessionUser.role === "owner"
+                ? "Main Admin"
+                : sessionUser.role === "admin"
+                  ? "Admin"
+                  : "Staff"}
             </span>
           </div>
           <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
@@ -2864,190 +2787,14 @@ export function AdminDashboard() {
 
           {/* ==================== 5. TEAM & ADMINS ==================== */}
           {activeSection === "team" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-                <div className="flex items-center gap-2">
-                  <UserPlusIcon size={18} className="text-[var(--accent-ink)]" />
-                  <h2 className="text-base font-medium text-[var(--text-primary)]">
-                    Add admin or staff
-                  </h2>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                  Passwords are hashed with salted scrypt on the server and
-                  stored outside public web assets.
-                </p>
-
-                {canManageTeam ? (
-                  <form
-                    onSubmit={handleAddTeamMember}
-                    className="mt-4 space-y-3.5"
-                  >
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Full name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={teamName}
-                        onChange={(e) => setTeamName(e.target.value)}
-                        placeholder="Suman Thapa"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={teamEmail}
-                        onChange={(e) => setTeamEmail(e.target.value)}
-                        placeholder="staff@kmtopupnepal.com"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Password (min 6 characters)
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        value={teamPassword}
-                        onChange={(e) => setTeamPassword(e.target.value)}
-                        placeholder="Strong password"
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs text-[var(--text-secondary)]">
-                        Role
-                      </label>
-                      <select
-                        value={teamRole}
-                        onChange={(e) =>
-                          setTeamRole(e.target.value as "admin" | "staff")
-                        }
-                        className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
-                      >
-                        <option value="staff">
-                          Staff — Manage orders &amp; products
-                        </option>
-                        <option value="admin">
-                          Admin — Full access including Team management
-                        </option>
-                      </select>
-                    </div>
-
-                    {teamFeedback && (
-                      <div
-                        className={`theme-control border p-3 text-xs ${teamFeedback.tone === "ok"
-                          ? "border-[#4cc38a]/30 bg-[#4cc38a]/10 text-[#4cc38a]"
-                          : "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#e5484d]"
-                          }`}
-                      >
-                        {teamFeedback.text}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={submittingTeam}
-                      className="w-full h-10 inline-flex items-center justify-center gap-2 theme-control bg-[var(--btn-primary-bg)] text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90 disabled:opacity-60"
-                    >
-                      {submittingTeam && (
-                        <SpinnerGapIcon size={15} className="animate-spin" />
-                      )}
-                      Add account
-                    </button>
-                  </form>
-                ) : (
-                  <div className="mt-4 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 text-xs text-[var(--text-secondary)]">
-                    Your role is <span className="font-mono">staff</span>. Only
-                    Owners and Admins can add or remove accounts.
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-hairline)]">
-                  <div>
-                    <h2 className="text-base font-medium text-[var(--text-primary)]">
-                      Authorized accounts
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      Only accounts listed here can sign in and sync signed
-                      store changes
-                    </p>
-                  </div>
-                  <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                    {teamMembers.length} total
-                  </span>
-                </div>
-
-                {teamMembers.some((m) => m.id === "default-admin") && (
-                  <div className="mt-4 theme-control border border-[#e5a93c]/30 bg-[#e5a93c]/10 px-3.5 py-2.5 text-xs text-[#e5a93c]">
-                    Default Admin is active. Add your own Admin account, sign in
-                    with it, then remove Default Admin.
-                  </div>
-                )}
-
-                {loadingTeam ? (
-                  <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                    Loading team...
-                  </div>
-                ) : (
-                  <div className="mt-3 divide-y divide-[var(--border-hairline)]">
-                    {teamMembers.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex items-center justify-between gap-4 py-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                              {member.name}
-                            </p>
-                            <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] capitalize ${member.role === "owner"
-                                ? "bg-[var(--accent)]/20 text-[var(--accent-ink)]"
-                                : member.role === "admin"
-                                  ? "bg-[#4cc38a]/15 text-[#4cc38a]"
-                                  : "bg-[var(--bg-raised)] text-[var(--text-secondary)]"
-                                }`}
-                            >
-                              {member.role}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)] truncate">
-                            {member.email}
-                          </p>
-                        </div>
-
-                        {canManageTeam &&
-                          member.role !== "owner" &&
-                          member.id !== sessionUser.id && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveTeamMember(member.id)}
-                              className="inline-flex h-8 items-center gap-1 theme-control border border-[var(--border-hairline)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[#e5484d]/40 hover:text-[#e5484d]"
-                            >
-                              <TrashIcon size={13} />
-                              Remove
-                            </button>
-                          )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdminTeamSection
+              key={`${sessionUser.id}-${sessionUser.email}`}
+              sessionUser={sessionUser}
+              members={teamMembers}
+              loading={loadingTeam}
+              onMembersChange={setTeamMembers}
+              onSessionUpdated={refreshSession}
+            />
           )}
 
           {/* ==================== 6. BACKUP (Reset local changes removed) ==================== */}
