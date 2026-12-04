@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -26,6 +26,8 @@ export function PromoBannerCarousel({
 }: PromoBannerCarouselProps) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
 
   useEffect(() => {
     if (paused) return;
@@ -39,7 +41,38 @@ export function PromoBannerCarousel({
     setActive((prev) => (prev - 1 + SLIDE_COUNT) % SLIDE_COUNT);
   const goNext = () => setActive((prev) => (prev + 1) % SLIDE_COUNT);
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+    didSwipeRef.current = false;
+    setPaused(true);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    setPaused(false);
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      didSwipeRef.current = true;
+      if (dx < 0) {
+        goNext();
+      } else {
+        goPrev();
+      }
+      window.setTimeout(() => {
+        didSwipeRef.current = false;
+      }, 250);
+    }
+  };
+
   const handleSlideClick = (targetCat: string) => {
+    if (didSwipeRef.current) return;
     if (onSelectCategory) {
       onSelectCategory(targetCat);
     } else {
@@ -57,7 +90,13 @@ export function PromoBannerCarousel({
     <div
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden theme-card border border-[var(--border-strong)] bg-[#0b1020] select-none"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => {
+        touchStartRef.current = null;
+        setPaused(false);
+      }}
+      className="relative overflow-hidden theme-card border border-[var(--border-strong)] bg-[#0b1020] select-none touch-pan-y"
     >
       {/* Subtle architectural grid overlay matching reference banners */}
       <div
