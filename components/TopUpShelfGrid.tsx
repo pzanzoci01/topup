@@ -9,6 +9,7 @@ import {
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
   isOtherGamesCategory,
+  isSubscriptionsCategory,
   resolveCategoryCoverImage,
   sortCategoriesForDisplay,
 } from "@/lib/promotions";
@@ -24,6 +25,7 @@ export interface GameCardItem {
   deliveryTime: string;
   featured: boolean;
   isOther: boolean;
+  isSubscription: boolean;
   items: TopUpPackage[];
 }
 
@@ -39,6 +41,7 @@ export function buildGameCards(
     const items = packages.filter((p) => p.category === cat.id);
     if (items.length === 0) continue;
     const isOther = isOtherGamesCategory(cat);
+    const isSubscription = !isOther && isSubscriptionsCategory(cat);
     const minPrice = items.reduce(
       (min, p) => (p.priceNpr < min ? p.priceNpr : min),
       items[0].priceNpr
@@ -52,6 +55,7 @@ export function buildGameCards(
       deliveryTime: items[0].deliveryTime,
       featured: Boolean(cat.featured && !isOther),
       isOther,
+      isSubscription,
       items,
     });
     seenIds.add(cat.id);
@@ -59,21 +63,32 @@ export function buildGameCards(
 
   const uncategorized = packages.filter((p) => !seenIds.has(p.category));
   if (uncategorized.length > 0) {
-    const minPrice = uncategorized.reduce(
-      (min, p) => (p.priceNpr < min ? p.priceNpr : min),
-      uncategorized[0].priceNpr
-    );
-    cards.push({
-      id: "other-games",
-      name: "Other Games",
-      coverImage: resolveCategoryCoverImage(undefined, uncategorized),
-      minPrice,
-      count: uncategorized.length,
-      deliveryTime: uncategorized[0].deliveryTime,
-      featured: false,
-      isOther: true,
-      items: uncategorized,
-    });
+    const existingOther = cards.find((c) => c.isOther);
+    if (existingOther) {
+      existingOther.items = [...existingOther.items, ...uncategorized];
+      existingOther.count = existingOther.items.length;
+      existingOther.minPrice = existingOther.items.reduce(
+        (min, p) => (p.priceNpr < min ? p.priceNpr : min),
+        existingOther.items[0].priceNpr
+      );
+    } else {
+      const minPrice = uncategorized.reduce(
+        (min, p) => (p.priceNpr < min ? p.priceNpr : min),
+        uncategorized[0].priceNpr
+      );
+      cards.push({
+        id: "other-games",
+        name: "Other Games",
+        coverImage: resolveCategoryCoverImage(undefined, uncategorized),
+        minPrice,
+        count: uncategorized.length,
+        deliveryTime: uncategorized[0].deliveryTime,
+        featured: false,
+        isOther: true,
+        isSubscription: false,
+        items: uncategorized,
+      });
+    }
   }
 
   return cards;
@@ -228,7 +243,7 @@ export function TopUpShelfGrid({
     return grouped;
   }, [packages, categories, selectedCategory]);
 
-  // ==================== CLICKABLE GAME CARDS DIRECTORY MODE ====================
+  // ==================== CLICKABLE GAME CARDS + DIRECT SUBSCRIPTIONS & OTHER GAMES ====================
   if (viewMode === "games" && onOpenGamePriceList && selectedCategory === "all") {
     if (gameCards.length === 0) {
       return (
@@ -243,37 +258,122 @@ export function TopUpShelfGrid({
       );
     }
 
-    const pinnedGames = gameCards.filter((g) => g.featured);
-    const regularAndOtherGames = gameCards.filter((g) => !g.featured);
+    const pinnedTopUpGames = gameCards.filter(
+      (g) => g.featured && !g.isSubscription && !g.isOther
+    );
+    const regularTopUpGames = gameCards.filter(
+      (g) => !g.featured && !g.isSubscription && !g.isOther
+    );
+    const pinnedSubscriptionShelves = gameCards.filter(
+      (g) => g.isSubscription && g.featured
+    );
+    const regularSubscriptionShelves = gameCards.filter(
+      (g) => g.isSubscription && !g.featured
+    );
+    const otherGameShelves = gameCards.filter((g) => g.isOther);
 
-    const sections: Array<{
+    const gameSections: Array<{
       key: string;
       title: string;
       items: GameCardItem[];
       showAllPackagesLink?: boolean;
     }> = [];
 
-    if (pinnedGames.length > 0) {
-      sections.push({
+    if (pinnedTopUpGames.length > 0) {
+      gameSections.push({
         key: "featured",
         title: "Featured Top Up",
-        items: pinnedGames,
+        items: pinnedTopUpGames,
       });
     }
-    if (regularAndOtherGames.length > 0) {
-      sections.push({
+    if (regularTopUpGames.length > 0) {
+      gameSections.push({
         key: "games",
-        title: pinnedGames.length > 0 ? "More Games & Subscriptions" : "Games & Top Up",
-        items: regularAndOtherGames,
+        title:
+          pinnedTopUpGames.length > 0 ? "More Games Top Up" : "Games Top Up",
+        items: regularTopUpGames,
         showAllPackagesLink: true,
       });
-    } else if (sections.length > 0) {
-      sections[0].showAllPackagesLink = true;
+    } else if (gameSections.length > 0) {
+      gameSections[0].showAllPackagesLink = true;
     }
+
+    const tileGridClass = compactMobile
+      ? "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3"
+      : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-3.5";
+
+    const renderDirectProductShelf = (shelf: GameCardItem) => (
+      <div key={`shelf-${shelf.id}`} className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="h-4 w-1 shrink-0 rounded-full bg-[var(--accent)]" />
+            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.04em] text-[var(--text-primary)] truncate">
+              {shelf.name}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenGamePriceList(shelf.id)}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--price-accent)] transition-opacity hover:opacity-80"
+          >
+            Price list ({shelf.items.length})
+            <CaretRightIcon size={12} weight="bold" />
+          </button>
+        </div>
+
+        <div className={tileGridClass}>
+          {shelf.items.map((pkg) => (
+            <button
+              key={pkg.id}
+              type="button"
+              onClick={() => onSelectPackage(pkg)}
+              className="group flex flex-col overflow-hidden theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] text-left transition-all duration-150 hover:border-[var(--accent)]/60 hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <div className="relative aspect-square w-full overflow-hidden bg-[var(--bg-deep)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resolveCmsMediaUrl(pkg.image)}
+                  alt={pkg.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-medium text-white backdrop-blur-xs">
+                  <LightningIcon
+                    size={9}
+                    weight="fill"
+                    className="text-[var(--price-accent)]"
+                  />
+                  {pkg.deliveryTime.replace(/\s*mins?/i, "m")}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
+                <h3 className="text-[11px] sm:text-[13px] font-semibold leading-snug text-[var(--text-primary)] line-clamp-2">
+                  {pkg.name}
+                </h3>
+                <div className="mt-1.5">
+                  <p className="font-mono text-[11px] sm:text-xs font-semibold text-[var(--price-accent)] tabular-nums">
+                    {formatNpr(pkg.priceNpr)}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-[var(--text-muted)] truncate">
+                    {pkg.deliveryTime}
+                  </p>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
 
     return (
       <div className={compactMobile ? "space-y-6" : "space-y-8"}>
-        {sections.map((section) => (
+        {/* Pinned Subscriptions (only if admin pinned Subscriptions to top) */}
+        {pinnedSubscriptionShelves.map(renderDirectProductShelf)}
+
+        {/* Clickable Game Cards (click a game to inspect its full price list) */}
+        {gameSections.map((section) => (
           <div key={section.key} className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
@@ -295,13 +395,7 @@ export function TopUpShelfGrid({
               )}
             </div>
 
-            <div
-              className={
-                compactMobile
-                  ? "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3"
-                  : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-3.5"
-              }
-            >
+            <div className={tileGridClass}>
               {section.items.map((game) => (
                 <button
                   key={game.id}
@@ -349,6 +443,12 @@ export function TopUpShelfGrid({
             </div>
           </div>
         ))}
+
+        {/* Subscriptions shown directly on the homepage */}
+        {regularSubscriptionShelves.map(renderDirectProductShelf)}
+
+        {/* Other Games ALWAYS shown last directly on the homepage */}
+        {otherGameShelves.map(renderDirectProductShelf)}
       </div>
     );
   }

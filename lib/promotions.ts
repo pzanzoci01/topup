@@ -48,6 +48,19 @@ export function isOtherGamesCategory(
 }
 
 /**
+ * Identifies Subscription categories whose individual products (Netflix, Spotify, etc.)
+ * should be displayed directly on the homepage rather than collapsed into a single card.
+ */
+export function isSubscriptionsCategory(
+  cat: Pick<ProductCategory, "id" | "name" | "formPreset">
+): boolean {
+  if (cat.formPreset === "subscription") return true;
+  const id = cat.id.trim().toLowerCase();
+  const name = cat.name.trim().toLowerCase();
+  return id.includes("subscription") || name.includes("subscription");
+}
+
+/**
  * Orders categories consistently for both storefront and admin views:
  * 1. Pinned / featured categories (in admin-arranged order)
  * 2. Regular categories (in admin-arranged order)
