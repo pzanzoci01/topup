@@ -1,5 +1,25 @@
 [
   {
+    "id": "prod-mx9id13p",
+    "name": "25💎",
+    "diamonds": 25,
+    "category": "free-fire-diamonds",
+    "priceNpr": 30,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/25-mx9iehbn.webp"
+  },
+  {
+    "id": "prod-mx9ia7i4",
+    "name": "50 💎",
+    "diamonds": 50,
+    "category": "free-fire-diamonds",
+    "priceNpr": 60,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/50-mx9iehbo.webp"
+  },
+  {
     "id": "ff-100",
     "name": " 115 💎 ",
     "diamonds": 100,
@@ -38,26 +58,6 @@
     "deliveryTime": "5–10 mins",
     "inStock": true,
     "image": "/images/products/1240-diamonds-mx8xhizk.webp"
-  },
-  {
-    "id": "ff-2180",
-    "name": "2530 💎 ",
-    "diamonds": 2180,
-    "category": "free-fire-diamonds",
-    "priceNpr": 2030,
-    "deliveryTime": "5–15 mins",
-    "inStock": true,
-    "image": "/images/products/2530-diamonds-mx8xhizk.webp"
-  },
-  {
-    "id": "ff-5600",
-    "name": "5060 💎 ",
-    "diamonds": 5600,
-    "category": "free-fire-diamonds",
-    "priceNpr": 4000,
-    "deliveryTime": "5–15 mins",
-    "inStock": true,
-    "image": "/images/products/5060-diamonds-mx8xhizk.webp"
   },
   {
     "id": "pass-weekly",
@@ -278,6 +278,26 @@
     "deliveryTime": "5–10 mins",
     "inStock": true,
     "image": "/images/default.jpg"
+  },
+  {
+    "id": "ff-2180",
+    "name": "2530 💎 ",
+    "diamonds": 2180,
+    "category": "free-fire-diamonds",
+    "priceNpr": 2030,
+    "deliveryTime": "5–15 mins",
+    "inStock": true,
+    "image": "/images/products/2530-diamonds-mx8xhizk.webp"
+  },
+  {
+    "id": "ff-5600",
+    "name": "5060 💎 ",
+    "diamonds": 5600,
+    "category": "free-fire-diamonds",
+    "priceNpr": 4000,
+    "deliveryTime": "5–15 mins",
+    "inStock": true,
+    "image": "/images/products/5060-diamonds-mx8xhizk.webp"
   },
   {
     "id": "prod-mx9hmhj3",
