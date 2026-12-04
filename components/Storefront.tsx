@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRightIcon,
@@ -50,6 +50,7 @@ export function Storefront() {
     pkg: TopUpPackage;
     openPriceList: boolean;
   } | null>(null);
+  const modalHistoryActiveRef = useRef(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [topupViewMode, setTopupViewMode] = useState<"games" | "shelves">(
     "games"
@@ -62,8 +63,43 @@ export function Storefront() {
     [packages]
   );
 
+  // Close OrderModal cleanly on Android / PWA hardware Back button
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const state = e.state as { kmModal?: boolean } | null;
+      if (modalHistoryActiveRef.current && !state?.kmModal) {
+        modalHistoryActiveRef.current = false;
+        setCheckoutState(null);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const openCheckoutModal = useCallback(
+    (next: { pkg: TopUpPackage; openPriceList: boolean }) => {
+      if (typeof window !== "undefined" && !modalHistoryActiveRef.current) {
+        window.history.pushState(
+          { ...(window.history.state || {}), kmModal: true },
+          ""
+        );
+        modalHistoryActiveRef.current = true;
+      }
+      setCheckoutState(next);
+    },
+    []
+  );
+
+  const closeCheckoutModal = useCallback(() => {
+    setCheckoutState(null);
+    if (typeof window !== "undefined" && modalHistoryActiveRef.current) {
+      modalHistoryActiveRef.current = false;
+      window.history.back();
+    }
+  }, []);
+
   const openProductCheckout = (pkg: TopUpPackage) => {
-    setCheckoutState({ pkg, openPriceList: false });
+    openCheckoutModal({ pkg, openPriceList: false });
   };
 
   const openGamePriceList = (categoryId: string) => {
@@ -71,7 +107,7 @@ export function Storefront() {
       availablePackages.find((p) => p.category === categoryId) ||
       availablePackages[0];
     if (firstInCat) {
-      setCheckoutState({ pkg: firstInCat, openPriceList: true });
+      openCheckoutModal({ pkg: firstInCat, openPriceList: true });
     }
   };
 
@@ -159,7 +195,7 @@ export function Storefront() {
             key={`${checkoutState.pkg.id}-${checkoutState.openPriceList ? "pl" : "direct"}`}
             selectedPackage={checkoutState.pkg}
             initialShowPriceList={checkoutState.openPriceList}
-            onClose={() => setCheckoutState(null)}
+            onClose={closeCheckoutModal}
             onOrderCreated={handleOrderCreated}
           />
         )}
@@ -1364,7 +1400,7 @@ export function Storefront() {
           key={`${checkoutState.pkg.id}-${checkoutState.openPriceList ? "pl" : "direct"}`}
           selectedPackage={checkoutState.pkg}
           initialShowPriceList={checkoutState.openPriceList}
-          onClose={() => setCheckoutState(null)}
+          onClose={closeCheckoutModal}
           onOrderCreated={handleOrderCreated}
         />
       )}

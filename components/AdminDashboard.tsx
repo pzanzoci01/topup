@@ -362,9 +362,15 @@ export function AdminDashboard() {
     setPassword("");
   };
 
-  const executeNavAction = (action: PendingNavAction) => {
+  const executeNavAction = (action: PendingNavAction, fromHistory = false) => {
     setMobileNavOpen(false);
     if (action.type === "section") {
+      if (!fromHistory && typeof window !== "undefined") {
+        window.history.pushState(
+          { ...(window.history.state || {}), kmAdminSection: action.section },
+          ""
+        );
+      }
       setActiveSection(action.section);
       if (action.section === "qr" || action.section === "appearance") {
         setDraftSettings(null);
@@ -378,6 +384,60 @@ export function AdminDashboard() {
       void logoutAdmin();
     }
   };
+
+  // Sync Admin sidebar sections with browser/PWA Back button
+  useEffect(() => {
+    if (!sessionUser || typeof window === "undefined") return;
+    const cur = (window.history.state || {}) as { kmAdminSection?: AdminSection };
+    if (!cur.kmAdminSection) {
+      window.history.replaceState(
+        { ...cur, kmAdminSection: activeSection },
+        ""
+      );
+    }
+    const onPopState = (e: PopStateEvent) => {
+      const target = (e.state as { kmAdminSection?: AdminSection } | null)
+        ?.kmAdminSection;
+      if (editingPkg) {
+        setEditingPkg(null);
+        return;
+      }
+      if (mobileNavOpen) {
+        setMobileNavOpen(false);
+        return;
+      }
+      if (target && target !== activeSection) {
+        if (hasUnsavedChanges) {
+          setPendingNav({ type: "section", section: target });
+          window.history.pushState(
+            { ...(window.history.state || {}), kmAdminSection: activeSection },
+            ""
+          );
+          toast.warning("You have unsaved changes", {
+            description: dirtySummaryLabel
+              ? `Unsaved: ${dirtySummaryLabel}. Click Save before leaving.`
+              : "Click Save before leaving or discard your changes.",
+            indicator: (
+              <CircleExclamationFill className="h-4 w-4 text-[#e5a93c]" />
+            ),
+          });
+          return;
+        }
+        setActiveSection(target);
+        if (target === "team") void fetchTeam();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [
+    sessionUser,
+    activeSection,
+    editingPkg,
+    mobileNavOpen,
+    hasUnsavedChanges,
+    dirtySummaryLabel,
+    fetchTeam,
+  ]);
 
   const requestNavAction = (action: PendingNavAction) => {
     if (action.type === "section" && action.section === activeSection) {

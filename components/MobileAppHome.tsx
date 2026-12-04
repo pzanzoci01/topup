@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BellIcon,
@@ -82,6 +82,91 @@ export function MobileAppHome({
   const [search, setSearch] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
 
+  // Sync mobile tabs with browser/PWA History so phone Back navigates inside the app
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const cur = (window.history.state || {}) as {
+      kmTab?: AppTab;
+      kmHomeView?: "games" | "shelves";
+    };
+    if (!cur.kmTab) {
+      window.history.replaceState(
+        { ...cur, kmTab: "home", kmHomeView: "games" },
+        ""
+      );
+    }
+
+    const onPopState = (e: PopStateEvent) => {
+      const st = (e.state || {}) as {
+        kmTab?: AppTab;
+        kmHomeView?: "games" | "shelves";
+        kmModal?: boolean;
+      };
+      setNotifOpen(false);
+      if (
+        st.kmTab === "home" ||
+        st.kmTab === "products" ||
+        st.kmTab === "track" ||
+        st.kmTab === "support"
+      ) {
+        setTab(st.kmTab);
+        if (st.kmHomeView === "games" || st.kmHomeView === "shelves") {
+          setHomeViewMode(st.kmHomeView);
+        }
+      } else {
+        setTab("home");
+        setHomeViewMode("games");
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigateTab = useCallback(
+    (nextTab: AppTab) => {
+      if (nextTab === tab) {
+        if (nextTab === "home" && homeViewMode !== "games") {
+          setHomeViewMode("games");
+          setSelectedCategory("all");
+        }
+        return;
+      }
+      if (typeof window !== "undefined") {
+        window.history.pushState(
+          {
+            ...(window.history.state || {}),
+            kmTab: nextTab,
+            kmHomeView: "games",
+            kmModal: false,
+          },
+          ""
+        );
+      }
+      setTab(nextTab);
+    },
+    [tab, homeViewMode]
+  );
+
+  const navigateHomeViewMode = useCallback(
+    (mode: "games" | "shelves") => {
+      if (mode === homeViewMode) return;
+      if (typeof window !== "undefined") {
+        window.history.pushState(
+          {
+            ...(window.history.state || {}),
+            kmTab: "home",
+            kmHomeView: mode,
+            kmModal: false,
+          },
+          ""
+        );
+      }
+      setHomeViewMode(mode);
+    },
+    [homeViewMode]
+  );
+
   const availablePackages = useMemo(
     () => packages.filter((p) => p.inStock),
     [packages]
@@ -142,7 +227,7 @@ export function MobileAppHome({
         >
           <button
             type="button"
-            onClick={() => setTab("home")}
+            onClick={() => navigateTab("home")}
             className="flex items-center gap-2 text-left"
           >
             <BrandMark
@@ -219,7 +304,7 @@ export function MobileAppHome({
                           onClick={() => {
                             setNotifOpen(false);
                             onSelectOrderId(n.orderId);
-                            setTab("track");
+                            navigateTab("track");
                           }}
                           className="w-full theme-inner border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-2.5 text-left"
                         >
@@ -249,7 +334,7 @@ export function MobileAppHome({
         nowMs={nowMs}
         onTrack={(id) => {
           onSelectOrderId(id);
-          setTab("track");
+          navigateTab("track");
         }}
       />
 
@@ -277,7 +362,7 @@ export function MobileAppHome({
                   type="button"
                   onClick={() => {
                     setSelectedCategory("all");
-                    setHomeViewMode("games");
+                    navigateHomeViewMode("games");
                   }}
                   className={`shrink-0 h-8 theme-control border px-3 text-xs font-medium ${
                     selectedCategory === "all" && homeViewMode === "games"
@@ -291,7 +376,7 @@ export function MobileAppHome({
                   type="button"
                   onClick={() => {
                     setSelectedCategory("all");
-                    setHomeViewMode("shelves");
+                    navigateHomeViewMode("shelves");
                   }}
                   className={`shrink-0 h-8 theme-control border px-3 text-xs font-medium ${
                     selectedCategory === "all" && homeViewMode === "shelves"
@@ -325,7 +410,7 @@ export function MobileAppHome({
               viewMode={
                 selectedCategory !== "all" ? "shelves" : homeViewMode
               }
-              onChangeViewMode={setHomeViewMode}
+              onChangeViewMode={navigateHomeViewMode}
               compactMobile
             />
 
@@ -341,7 +426,7 @@ export function MobileAppHome({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setTab("track")}
+                    onClick={() => navigateTab("track")}
                     className="text-xs text-[var(--accent-ink)]"
                   >
                     Track
@@ -354,7 +439,7 @@ export function MobileAppHome({
                       type="button"
                       onClick={() => {
                         onSelectOrderId(o.id);
-                        setTab("track");
+                        navigateTab("track");
                       }}
                       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                     >
@@ -624,7 +709,7 @@ export function MobileAppHome({
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setTab(item.key)}
+                onClick={() => navigateTab(item.key)}
                 className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
                   active
                     ? "text-[var(--accent)]"
