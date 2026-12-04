@@ -96,7 +96,7 @@
     "category": "pubg-uc",
     "priceNpr": 145,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -106,7 +106,7 @@
     "category": "pubg-uc",
     "priceNpr": 720,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -116,7 +116,7 @@
     "category": "pubg-uc",
     "priceNpr": 1420,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -126,7 +126,7 @@
     "category": "pubg-uc",
     "priceNpr": 3550,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -136,7 +136,7 @@
     "category": "mobile-legends",
     "priceNpr": 210,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -146,7 +146,7 @@
     "category": "mobile-legends",
     "priceNpr": 415,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -156,7 +156,7 @@
     "category": "mobile-legends",
     "priceNpr": 620,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -166,7 +166,7 @@
     "category": "mobile-legends",
     "priceNpr": 1650,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -176,7 +176,7 @@
     "category": "mobile-legends",
     "priceNpr": 260,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -186,7 +186,7 @@
     "category": "subscriptions",
     "priceNpr": 450,
     "deliveryTime": "10–20 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -196,7 +196,7 @@
     "category": "subscriptions",
     "priceNpr": 350,
     "deliveryTime": "10–20 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -206,7 +206,7 @@
     "category": "subscriptions",
     "priceNpr": 290,
     "deliveryTime": "10–20 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -216,7 +216,7 @@
     "category": "subscriptions",
     "priceNpr": 199,
     "deliveryTime": "10–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -226,7 +226,7 @@
     "category": "subscriptions",
     "priceNpr": 990,
     "deliveryTime": "10–20 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -236,7 +236,7 @@
     "category": "other-games",
     "priceNpr": 690,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -246,7 +246,7 @@
     "category": "valorant",
     "priceNpr": 740,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -256,7 +256,7 @@
     "category": "other-games",
     "priceNpr": 760,
     "deliveryTime": "5–15 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/default.jpg"
   },
   {
@@ -266,7 +266,7 @@
     "category": "valorant",
     "priceNpr": 1440,
     "deliveryTime": "5–10 mins",
-    "inStock": true,
+    "inStock": false,
     "image": "/images/products/valorant-950-vp-mx7ssje8.webp"
   }
 ]
