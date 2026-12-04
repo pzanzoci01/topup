@@ -16,8 +16,8 @@
   "whatsappNumber": "+977 9888888888",
   "telegramHandle": "@kmtopup",
   "facebookUrl": "https://facebook.com",
-  "instagramUrl": "Https://instagram.com",
-  "tiktokUrl": "Https://tiktok.com",
+  "instagramUrl": "",
+  "tiktokUrl": "",
   "youtubeUrl": "https://youtube.com",
   "supportHours": "7:00 AM – 11:00 PM NPT",
   "orderGmail": "58a0ed74d2c04505bd10c8e49ca386b1",
@@ -30,37 +30,5 @@
     "density": "comfortable",
     "homepageLayout": "topup-grid",
     "mobileAppMode": true
-  },
-  "socialLinks": [
-    {
-      "id": "social-facebook",
-      "platform": "facebook",
-      "label": "Facebook",
-      "url": "https://facebook.com"
-    },
-    {
-      "id": "social-youtube",
-      "platform": "youtube",
-      "label": "YouTube",
-      "url": "https://youtube.com"
-    },
-    {
-      "id": "social-telegram",
-      "platform": "telegram",
-      "label": "Telegram",
-      "url": "@kmtopup"
-    },
-    {
-      "id": "social-mx93tif5-rui",
-      "platform": "tiktok",
-      "label": "Tiktok",
-      "url": "Https://tiktok.com"
-    },
-    {
-      "id": "social-mx93u9pr-1pd",
-      "platform": "instagram",
-      "label": "Instagram",
-      "url": "Https://instagram.com"
-    }
-  ]
+  }
 }
