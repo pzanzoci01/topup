@@ -5,7 +5,7 @@
   "heroSubtitle": "Direct game currency, passes, and digital subscriptions in NPR with Fonepay QR verification.",
   "heroPrimaryCta": "Browse products",
   "heroSecondaryCta": "Track order",
-  "heroImageUrl": "/images/hero-freefire.webp",
+  "heroImageUrl": "/images/hero-banner.webp",
   "supportHeadline": "Support",
   "supportSubtext": "Reach our team for payment verification or order help.",
   "footerTagline": "Manual Fonepay verification.",
@@ -22,7 +22,7 @@
   "optionalEmails": "",
   "theme": {
     "mode": "navy",
-    "accent": "#f59e0b",
+    "accent": "#059669",
     "font": "outfit",
     "radius": "balanced",
     "density": "comfortable",
