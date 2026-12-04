@@ -1,8 +1,8 @@
 [
   {
     "id": "default-admin",
-    "name": "Default Admin",
-    "email": "admin@kmtopupnepal.com",
+    "name": "KM Admin",
+    "email": "kmtoup5@gmail.com",
     "role": "admin",
     "passwordHash": "344f560f4d84f5b2087a9f597110cc76b2df92cfa7da67eb9190f27959bedcb17662f292689efe2339e1919cfd77df2316bbb3a5148c3d7e2a9f42b9f83ee376",
     "salt": "e10ec7f4d1535e710c42c7646f491829",
