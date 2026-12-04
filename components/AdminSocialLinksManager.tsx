@@ -6,7 +6,6 @@ import {
   ArrowUpIcon,
   PlusIcon,
   TrashIcon,
-  UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import {
@@ -124,12 +123,6 @@ export function AdminSocialLinksManager({
         <h3 className="text-sm font-medium text-[var(--text-primary)]">
           Social media &amp; Contact bubble links
         </h3>
-        <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-          Choose from 17+ built-in colorful icons (including TikTok, Facebook,
-          Instagram, YouTube, Telegram, WhatsApp, Messenger, Viber, Discord, X,
-          Snapchat, Threads) or click any icon to upload your own custom icon
-          for future platforms. Click Save to publish.
-        </p>
       </div>
 
       {/* Add New Social Link Row */}
@@ -206,23 +199,18 @@ export function AdminSocialLinksManager({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-          <span className="inline-flex items-center gap-1">
-            <UploadSimpleIcon size={12} />
-            Tip: Click the colored icon square to upload a custom icon image for
-            any platform.
-          </span>
-          {newIconUrl && (
+        {newIconUrl && (
+          <div className="flex justify-end text-[11px]">
             <button
               type="button"
               onClick={() => setNewIconUrl("")}
               className="inline-flex items-center gap-1 text-[#e5484d] hover:underline"
             >
               <XIcon size={11} />
-              Reset to built-in icon
+              Reset icon
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Existing Links List */}

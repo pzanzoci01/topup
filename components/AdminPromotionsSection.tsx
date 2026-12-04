@@ -207,12 +207,7 @@ export function AdminPromotionsSection({
         ...editingDraft,
         [target]: webp.dataUrl,
       });
-      toast.success("Image ready", {
-        description: `Converted to WebP (${Math.max(
-          1,
-          Math.round(webp.blob.size / 1024)
-        )} KB)`,
-      });
+      toast.success("Image uploaded");
     } catch {
       toast.danger("Could not convert image", {
         description: "Upload a valid JPG, PNG, or WebP file.",
@@ -281,12 +276,10 @@ export function AdminPromotionsSection({
     setIsCreatingNew(false);
     await onUpdatePromotions(next, true);
 
-    toast.info(
-      mode === "draft"
-        ? "Promotion saved as local draft"
-        : "Promotion staged locally",
+    toast.success(
+      mode === "draft" ? "Saved as draft" : "Promotion updated",
       {
-        description: `${cleaned.title} — click Save in the top bar to publish.`,
+        description: cleaned.title,
         indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
       }
     );
@@ -305,9 +298,7 @@ export function AdminPromotionsSection({
     };
     const next = [copy, ...promotions];
     await onUpdatePromotions(next, false);
-    toast.info("Promotion duplicated locally", {
-      description: `${copy.title} — click Save in the top bar to publish.`,
-    });
+    toast.info("Promotion duplicated", { description: copy.title });
   };
 
   const handleTogglePublish = async (promo: Promotion) => {
@@ -327,17 +318,15 @@ export function AdminPromotionsSection({
     );
     await onUpdatePromotions(next, true);
     toast.info(
-      shouldEnable ? "Promotion enabled locally" : "Promotion disabled locally",
-      { description: `${promo.title} — click Save in the top bar to publish.` }
+      shouldEnable ? "Promotion enabled" : "Promotion disabled",
+      { description: promo.title }
     );
   };
 
   const handleDelete = async (promo: Promotion) => {
     const next = promotions.filter((p) => p.id !== promo.id);
     await onUpdatePromotions(next, true);
-    toast.info("Promotion removed locally", {
-      description: `${promo.title} — click Save in the top bar to publish.`,
-    });
+    toast.info("Promotion removed", { description: promo.title });
   };
 
   return (
@@ -381,19 +370,9 @@ export function AdminPromotionsSection({
       {!editingDraft && (
         <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Currently running on homepage (by Promotion format)
-              </h2>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                Shows which format is live right now. Publishing a custom{" "}
-                <strong className="text-[var(--text-primary)]">
-                  Full-width
-                </strong>{" "}
-                banner automatically replaces the default Nepal placeholder
-                carousel.
-              </p>
-            </div>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Active on homepage
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -507,16 +486,10 @@ export function AdminPromotionsSection({
           {/* Live Preview of the Active Placeholder Carousel when no custom Full-width banner exists */}
           {!liveSlots.fullBanner && (
             <div className="space-y-2 pt-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#e5a93c]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#e5a93c]" />
-                  Active placeholder preview · Format: Full-width banner
-                  (4-slide Nepal Carousel)
-                </span>
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  Auto-replaced once you publish a Full-width banner
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#e5a93c]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e5a93c]" />
+                Placeholder · Full-width banner
+              </span>
               <PromoBannerCarousel brandName={brandName} compact />
             </div>
           )}
@@ -527,15 +500,9 @@ export function AdminPromotionsSection({
       {editingDraft ? (
         <div className="theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-6">
           <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-            <div>
-              <h2 className="text-base font-medium text-[var(--text-primary)]">
-                {isCreatingNew ? "Create promotion" : "Edit promotion"}
-              </h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Changes preview live on the right. Schedule times use Nepal Time
-                (NPT).
-              </p>
-            </div>
+            <h2 className="text-base font-medium text-[var(--text-primary)]">
+              {isCreatingNew ? "Create promotion" : "Edit promotion"}
+            </h2>
             <button
               type="button"
               onClick={() => {
@@ -694,7 +661,7 @@ export function AdminPromotionsSection({
                       )}
                       {editingDraft.desktopImage
                         ? "Replace image"
-                        : "Upload image (WebP)"}
+                        : "Upload image"}
                     </button>
                   </div>
 

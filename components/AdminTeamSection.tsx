@@ -9,7 +9,6 @@ import {
 import {
   KeyIcon,
   LockKeyIcon,
-  ShieldCheckIcon,
   SpinnerGapIcon,
   TrashIcon,
   UserPlusIcon,
@@ -265,62 +264,18 @@ export function AdminTeamSection({
 
   return (
     <div className="space-y-6">
-      {/* Simple Account Roles & Password Recovery Guide */}
-      <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-        <div className="flex items-center gap-2">
-          <ShieldCheckIcon size={18} className="text-[var(--accent)]" />
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            How Admin Accounts &amp; Password Recovery Work
-          </h2>
-        </div>
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="theme-inner border border-[var(--accent)]/30 bg-[var(--bg-page)] p-3.5">
-            <p className="font-semibold text-[var(--accent-ink)]">Main Admin</p>
-            <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
-              Master recovery account. Cannot be deleted and can reset any Admin
-              or Staff password/email if they forget their login.
-            </p>
-          </div>
-          <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
-            <p className="font-semibold text-[#4cc38a]">Admin</p>
-            <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
-              Full store control (orders, products, promotions, settings). Can
-              change their own email &amp; password anytime after signing in.
-            </p>
-          </div>
-          <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
-            <p className="font-semibold text-[var(--text-primary)]">
-              Forgot Password?
-            </p>
-            <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
-              Main Admin sets a temporary password using{" "}
-              <strong className="text-[var(--text-primary)]">Reset</strong>{" "}
-              below. The Admin then signs in and changes it themselves under{" "}
-              <strong className="text-[var(--text-primary)]">My Account</strong>
-              .
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Row 1: My Account (Change Own Email & Password) + Authorized Accounts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: My Account + Add Account */}
         <div className="lg:col-span-5 space-y-6">
           {/* My Account Security Card */}
           <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <LockKeyIcon size={17} className="text-[var(--accent-ink)]" />
-                <h2 className="text-base font-medium text-[var(--text-primary)]">
-                  My account ({roleLabel(sessionUser.role)})
-                </h2>
-              </div>
+            <div className="flex items-center gap-2">
+              <LockKeyIcon size={17} className="text-[var(--accent-ink)]" />
+              <h2 className="text-base font-medium text-[var(--text-primary)]">
+                My account ({roleLabel(sessionUser.role)})
+              </h2>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-              Update your own login email or password anytime. Enter your
-              current password to confirm.
-            </p>
 
             <form onSubmit={handleUpdateSelf} className="mt-4 space-y-3">
               <div className="flex flex-col gap-1">
@@ -428,10 +383,6 @@ export function AdminTeamSection({
                 Add admin or staff
               </h2>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-              Create a dedicated login for each Admin or Staff member. They can
-              change their own email and password after signing in.
-            </p>
 
             {canManageTeam ? (
               <form onSubmit={handleAddTeamMember} className="mt-4 space-y-3">
@@ -533,20 +484,20 @@ export function AdminTeamSection({
         {/* Right Column: Authorized Accounts List + Password Reset */}
         <div className="lg:col-span-7 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
           <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-hairline)]">
-            <div>
-              <h2 className="text-base font-medium text-[var(--text-primary)]">
-                Authorized accounts
-              </h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                {isMainAdmin
-                  ? "As Main Admin, click Reset on any Admin or Staff account to recover a forgotten password."
-                  : "All accounts with access to the control panel."}
-              </p>
-            </div>
+            <h2 className="text-base font-medium text-[var(--text-primary)]">
+              Authorized accounts
+            </h2>
             <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
               {members.length} total
             </span>
           </div>
+
+          {members.some((m) => m.id === "default-admin") && (
+            <div className="mt-4 theme-control border border-[#e5a93c]/30 bg-[#e5a93c]/10 px-3.5 py-2.5 text-xs text-[#e5a93c]">
+              Default Admin is active. Add your own Admin account, sign in with
+              it, then remove Default Admin.
+            </div>
+          )}
 
           {loading ? (
             <div className="py-10 text-center text-xs text-[var(--text-muted)]">
@@ -650,9 +601,7 @@ export function AdminTeamSection({
                   Reset login for {resetTarget.name}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  Set a temporary password (or update their email). Share it
-                  with them so they can log in and change it themselves under{" "}
-                  <strong>My account</strong>.
+                  Set a temporary password they can change after signing in.
                 </p>
               </div>
               <button

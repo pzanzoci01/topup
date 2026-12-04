@@ -561,7 +561,7 @@ export function AdminDashboard() {
     setNewCategoryName("");
     setNewCategoryPreset("auto");
     setNewPkgCategory(id);
-    showNotice(`Added "${label}". Click Save in the top bar to publish.`, "info");
+    showNotice(`Added "${label}".`, "info");
   };
 
   const handleCategoryImageUpload = async (
@@ -577,7 +577,7 @@ export function AdminDashboard() {
         )
       );
       updateCategories(next, true);
-      showNotice("Category cover updated locally. Click Save to publish.", "info");
+      showNotice("Category cover updated.", "info");
     } catch {
       showNotice("Could not process category cover image.", "danger");
     }
@@ -638,7 +638,7 @@ export function AdminDashboard() {
     updateCategories(next, true);
     if (productCatFilter === catId) setProductCatFilter("all");
     if (newPkgCategory === catId) setNewPkgCategory(next[0].id);
-    showNotice("Category removed locally. Click Save to publish.", "info");
+    showNotice("Category removed.", "info");
   };
 
   // ==================== PRODUCTS CMS (AUTO-WEBP) ====================
@@ -648,12 +648,7 @@ export function AdminDashboard() {
     try {
       const webp = await convertImageToWebP(file, 600, 0.88);
       setNewPkgImage(webp.dataUrl);
-      setNewPkgImageInfo(
-        `WebP · ${webp.width}×${webp.height} · ${Math.max(
-          1,
-          Math.round(webp.blob.size / 1024)
-        )} KB`
-      );
+      setNewPkgImageInfo("Image ready");
     } catch {
       setNewPkgImageInfo("Could not convert image.");
     } finally {
@@ -667,12 +662,7 @@ export function AdminDashboard() {
     try {
       const webp = await convertImageToWebP(file, 600, 0.88);
       setEditingPkg({ ...editingPkg, image: webp.dataUrl });
-      setEditImageInfo(
-        `WebP · ${webp.width}×${webp.height} · ${Math.max(
-          1,
-          Math.round(webp.blob.size / 1024)
-        )} KB`
-      );
+      setEditImageInfo("Image ready");
     } catch {
       setEditImageInfo("Could not convert image.");
     } finally {
@@ -705,7 +695,7 @@ export function AdminDashboard() {
     setNewPkgDelivery("5–10 mins");
     setNewPkgImage("");
     setNewPkgImageInfo("");
-    showNotice(`Added "${created.name}" locally. Click Save to publish.`, "info");
+    showNotice(`Added "${created.name}".`, "info");
   };
 
   const handleSaveEditProduct = (e: React.FormEvent) => {
@@ -717,7 +707,7 @@ export function AdminDashboard() {
     updatePackages(next, true);
     setEditingPkg(null);
     setEditImageInfo("");
-    showNotice("Product updated locally. Click Save to publish.", "info");
+    showNotice("Product updated.", "info");
   };
 
   const handleToggleStock = (pkgId: string) => {
@@ -730,7 +720,7 @@ export function AdminDashboard() {
   const handleDeleteProduct = (pkgId: string) => {
     const next = packages.filter((p) => p.id !== pkgId);
     updatePackages(next, true);
-    showNotice("Product removed locally. Click Save to publish.", "info");
+    showNotice("Product removed.", "info");
   };
 
   // ==================== QR, LOGO, EMAIL & APPEARANCE ====================
@@ -741,7 +731,7 @@ export function AdminDashboard() {
       const next = { ...draftSettings, fonepayQrUrl: webp.dataUrl };
       setDraftSettings(next);
       updateSettings(next, true);
-      showNotice("QR updated locally. Click Save to publish.", "info");
+      showNotice("QR updated.", "info");
     } catch {
       showNotice("Could not process QR image.", "danger");
     }
@@ -765,7 +755,7 @@ export function AdminDashboard() {
       setDraftSettings(next);
       updateSettings(next, true);
       syncPreviewFrame();
-      showNotice("Logo updated locally. Click Save to publish.", "info");
+      showNotice("Logo updated.", "info");
     } catch {
       showNotice("Could not process logo image.", "danger");
     }
@@ -776,7 +766,7 @@ export function AdminDashboard() {
     setDraftSettings(next);
     updateSettings(next, true);
     syncPreviewFrame();
-    showNotice("Logo reset locally. Click Save to publish.", "info");
+    showNotice("Logo reset.", "info");
   };
 
   const handleSaveSettingsForm = async (e: React.FormEvent) => {
@@ -804,7 +794,7 @@ export function AdminDashboard() {
       setDraftSettings(next);
       updateSettings(next, true);
       syncPreviewFrame();
-      showNotice("Hero banner updated locally. Click Save to publish.", "info");
+      showNotice("Hero banner updated.", "info");
     } catch {
       showNotice("Could not process hero image.", "danger");
     }
@@ -815,7 +805,7 @@ export function AdminDashboard() {
     setDraftSettings(next);
     updateSettings(next, true);
     syncPreviewFrame();
-    showNotice("Hero banner reset locally. Click Save to publish.", "info");
+    showNotice("Hero banner reset.", "info");
   };
 
   const applyThemePatch = (patch: Partial<StoreSettings["theme"]>) => {
@@ -973,13 +963,8 @@ export function AdminDashboard() {
                 {loggingIn ? "Signing in..." : "Sign in"}
               </button>
 
-              <p className="pt-1 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
-                Forgot your password? Ask the{" "}
-                <span className="text-[var(--text-secondary)] font-medium">
-                  Main Admin
-                </span>{" "}
-                to reset it under Team &amp; Admins, then change it yourself
-                after signing in.
+              <p className="pt-1 text-center text-[11px] text-[var(--text-muted)]">
+                Forgot password? Contact the Main Admin.
               </p>
             </form>
           </div>
@@ -1629,10 +1614,7 @@ export function AdminDashboard() {
                   </form>
                 </div>
 
-                <p className="mt-3 text-[11px] text-[var(--text-muted)]">
-                  This is the order shown on the store. Pin a category to keep it on top, click a thumbnail to customize its game card cover, or use the arrows to reorder.
-                </p>
-                <div className="mt-2 divide-y divide-[var(--border-hairline)] theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)]">
+                <div className="mt-3 divide-y divide-[var(--border-hairline)] theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)]">
                   {orderedAdminCategories.map((cat, idx) => {
                     const catProducts = packages.filter(
                       (p) => p.category === cat.id
@@ -1757,9 +1739,6 @@ export function AdminDashboard() {
                 <h2 className="text-base font-medium text-[var(--text-primary)]">
                   Add product
                 </h2>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Uploaded images convert to WebP automatically in your browser.
-                </p>
 
                 <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   <div className="lg:col-span-3">
@@ -1791,9 +1770,7 @@ export function AdminDashboard() {
                             className="text-[var(--text-secondary)]"
                           />
                           <span className="px-3 text-xs text-[var(--text-secondary)]">
-                            {convertingNewImg
-                              ? "Converting..."
-                              : "Upload image (auto WebP)"}
+                            {convertingNewImg ? "Uploading..." : "Upload image"}
                           </span>
                         </>
                       )}
@@ -2018,9 +1995,6 @@ export function AdminDashboard() {
                 <h2 className="text-base font-medium text-[var(--text-primary)]">
                   Fonepay QR code
                 </h2>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Shown to customers during checkout.
-                </p>
 
                 <div className="mt-4 flex flex-col items-center theme-inner bg-white p-4">
                   <img
@@ -2089,9 +2063,6 @@ export function AdminDashboard() {
                     placeholder="staff1@gmail.com, staff2@gmail.com"
                     className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Extra addresses for order alerts, separated by commas.
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2239,9 +2210,6 @@ export function AdminDashboard() {
                         <p className="text-sm font-medium text-[var(--text-primary)]">
                           Site logo
                         </p>
-                        <p className="text-xs text-[var(--text-muted)]">
-                          Shown in the header, mobile app, and footer.
-                        </p>
                       </div>
                     </div>
 
@@ -2276,14 +2244,9 @@ export function AdminDashboard() {
 
                 {/* Editable Homepage Copy & Hero Image */}
                 <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 space-y-3.5">
-                  <div>
-                    <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                      Homepage text &amp; banner
-                    </h2>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      Edit the homepage headline, description, buttons, support text, and hero background.
-                    </p>
-                  </div>
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                    Homepage text &amp; banner
+                  </h2>
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs text-[var(--text-secondary)]">
@@ -2454,9 +2417,6 @@ export function AdminDashboard() {
                   <h2 className="text-base font-medium text-[var(--text-primary)]">
                     Homepage layout
                   </h2>
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    Choose how your desktop and mobile storefront is structured.
-                  </p>
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {(
                       [
@@ -2764,14 +2724,9 @@ export function AdminDashboard() {
               {/* Sticky Interactive Live Site Preview */}
               <div className="xl:col-span-6 xl:sticky xl:top-20 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium text-[var(--text-primary)]">
-                      Live site preview
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      Updates instantly as you change layout, theme, font, or logo.
-                    </p>
-                  </div>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    Live site preview
+                  </p>
 
                   <div className="flex items-center gap-2">
                     <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-page)] p-0.5 text-xs">
@@ -2861,14 +2816,10 @@ export function AdminDashboard() {
           {activeSection === "backup" && (
             <div className="max-w-xl theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6">
               <h2 className="text-base font-medium text-[var(--text-primary)]">
-                Export or restore JSON
+                Backup &amp; restore
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Download orders, categories, products, and theme settings as a
-                JSON backup or restore a saved file.
-              </p>
 
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={handleDownloadBackup}
@@ -2951,9 +2902,7 @@ export function AdminDashboard() {
                   className="inline-flex h-9 items-center gap-1.5 theme-control border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
                   <UploadSimpleIcon size={14} />
-                  {convertingEditImg
-                    ? "Converting to WebP..."
-                    : "Replace image (auto WebP)"}
+                  {convertingEditImg ? "Uploading..." : "Replace image"}
                 </button>
                 {editImageInfo && (
                   <p className="mt-1.5 text-[11px] text-[#4cc38a]">
