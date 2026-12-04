@@ -6,11 +6,6 @@
     "featured": false
   },
   {
-    "id": "passes-memberships",
-    "name": "Passes & Memberships",
-    "formPreset": "free-fire"
-  },
-  {
     "id": "mobile-legends",
     "name": "Mobile Legends Diamonds",
     "formPreset": "mlbb"
@@ -24,6 +19,11 @@
     "id": "valorant",
     "name": "Valorant",
     "formPreset": "auto"
+  },
+  {
+    "id": "passes-memberships",
+    "name": "Passes & Memberships",
+    "formPreset": "free-fire"
   },
   {
     "id": "subscriptions",
