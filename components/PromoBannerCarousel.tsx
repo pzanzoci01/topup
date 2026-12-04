@@ -352,7 +352,7 @@ export function PromoBannerCarousel({
         </div>
       )}
 
-      {/* Left / Right Carousel Arrows */}
+      {/* Left / Right Carousel Arrows (hidden on mobile) */}
       <button
         type="button"
         onClick={(e) => {
@@ -360,7 +360,7 @@ export function PromoBannerCarousel({
           goPrev();
         }}
         aria-label="Previous banner"
-        className="absolute left-2.5 top-1/2 z-20 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-xs transition-colors hover:bg-black/75"
+        className="hidden sm:flex absolute left-2.5 top-1/2 z-20 -translate-y-1/2 h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-xs transition-colors hover:bg-black/75"
       >
         <CaretLeftIcon size={15} weight="bold" />
       </button>
@@ -371,7 +371,7 @@ export function PromoBannerCarousel({
           goNext();
         }}
         aria-label="Next banner"
-        className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-xs transition-colors hover:bg-black/75"
+        className="hidden sm:flex absolute right-2.5 top-1/2 z-20 -translate-y-1/2 h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-xs transition-colors hover:bg-black/75"
       >
         <CaretRightIcon size={15} weight="bold" />
       </button>
