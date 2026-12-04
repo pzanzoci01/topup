@@ -7,6 +7,7 @@ import {
   CheckIcon,
   HeadsetIcon,
   HouseIcon,
+  ListBulletsIcon,
   MagnifyingGlassIcon,
   PackageIcon,
   PhoneIcon,
@@ -37,6 +38,7 @@ const IS_DEV = process.env.NODE_ENV === "development";
 
 interface MobileAppHomeProps {
   onSelectPackage: (pkg: TopUpPackage) => void;
+  onOpenGamePriceList: (categoryId: string) => void;
   trackedOrderId: string;
   onSelectOrderId: (orderId: string) => void;
   fullViewport?: boolean;
@@ -44,6 +46,7 @@ interface MobileAppHomeProps {
 
 export function MobileAppHome({
   onSelectPackage,
+  onOpenGamePriceList,
   trackedOrderId,
   onSelectOrderId,
   fullViewport = false,
@@ -64,6 +67,9 @@ export function MobileAppHome({
 
   const [tab, setTab] = useState<AppTab>("home");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [homeViewMode, setHomeViewMode] = useState<"games" | "shelves">(
+    "games"
+  );
   const [search, setSearch] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -246,30 +252,43 @@ export function MobileAppHome({
               compact
             />
 
-            {/* Horizontal Scrollable Category Chips */}
+            {/* Horizontal Scrollable Quick Game Price List Chips */}
             {activeCategories.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                 <button
                   type="button"
-                  onClick={() => setSelectedCategory("all")}
+                  onClick={() => {
+                    setSelectedCategory("all");
+                    setHomeViewMode("games");
+                  }}
                   className={`shrink-0 h-8 theme-control border px-3 text-xs font-medium ${
-                    selectedCategory === "all"
+                    selectedCategory === "all" && homeViewMode === "games"
                       ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                       : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
                   }`}
                 >
-                  All
+                  Games
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory("all");
+                    setHomeViewMode("shelves");
+                  }}
+                  className={`shrink-0 h-8 theme-control border px-3 text-xs font-medium ${
+                    selectedCategory === "all" && homeViewMode === "shelves"
+                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  All packs
                 </button>
                 {activeCategories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`shrink-0 h-8 theme-control border px-3 text-xs font-medium ${
-                      selectedCategory === cat.id
-                        ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                    }`}
+                    onClick={() => onOpenGamePriceList(cat.id)}
+                    className="shrink-0 h-8 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-secondary)] active:border-[var(--accent)]"
                   >
                     {cat.name}
                   </button>
@@ -277,13 +296,18 @@ export function MobileAppHome({
               </div>
             )}
 
-            {/* Grouped Category Game & Subscription Shelves (3-col mobile grid) */}
+            {/* Clickable Game Cards (default) or Individual Shelves */}
             <TopUpShelfGrid
               packages={availablePackages}
               categories={categories}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
               onSelectPackage={onSelectPackage}
+              onOpenGamePriceList={onOpenGamePriceList}
+              viewMode={
+                selectedCategory !== "all" ? "shelves" : homeViewMode
+              }
+              onChangeViewMode={setHomeViewMode}
               compactMobile
             />
 
@@ -379,6 +403,17 @@ export function MobileAppHome({
                   </button>
                 ))}
               </div>
+            )}
+
+            {selectedCategory !== "all" && (
+              <button
+                type="button"
+                onClick={() => onOpenGamePriceList(selectedCategory)}
+                className="flex w-full items-center justify-center gap-2 theme-control border border-[var(--accent)]/40 bg-[var(--accent)]/10 py-2 text-xs font-medium text-[var(--text-primary)]"
+              >
+                <ListBulletsIcon size={14} className="text-[var(--accent)]" />
+                Open {categoryMap.get(selectedCategory) || "game"} price list
+              </button>
             )}
 
             <div

@@ -55,6 +55,7 @@ import {
 import {
   getPromotionStats,
   isOtherGamesCategory,
+  resolveCategoryCoverImage,
   sortCategoriesForDisplay,
 } from "@/lib/promotions";
 import {
@@ -401,19 +402,38 @@ export function AdminDashboard() {
       showNotice("Category already exists.", "warning");
       return;
     }
-    const next = [
+    const next = sortCategoriesForDisplay([
       ...categories,
       {
         id,
         name: label,
         formPreset: newCategoryPreset,
       },
-    ];
+    ]);
     updateCategories(next, true);
     setNewCategoryName("");
     setNewCategoryPreset("auto");
     setNewPkgCategory(id);
     await handleSimpleSave({ categories: next });
+  };
+
+  const handleCategoryImageUpload = async (
+    catId: string,
+    file: File | undefined
+  ) => {
+    if (!file) return;
+    try {
+      const webp = await convertImageToWebP(file, 600, 0.88);
+      const next = sortCategoriesForDisplay(
+        categories.map((c) =>
+          c.id === catId ? { ...c, image: webp.dataUrl } : c
+        )
+      );
+      updateCategories(next, true);
+      await handleSimpleSave({ categories: next, forceSync: true });
+    } catch {
+      showNotice("Could not process category cover image.", "danger");
+    }
   };
 
   const orderedAdminCategories = sortCategoriesForDisplay(categories);
@@ -1506,13 +1526,18 @@ export function AdminDashboard() {
                 </div>
 
                 <p className="mt-3 text-[11px] text-[var(--text-muted)]">
-                  This is the order shown on the store. Pin a category to keep it on top, use the arrows to move it.
+                  This is the order shown on the store. Pin a category to keep it on top, click a thumbnail to customize its game card cover, or use the arrows to reorder.
                 </p>
                 <div className="mt-2 divide-y divide-[var(--border-hairline)] theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)]">
                   {orderedAdminCategories.map((cat, idx) => {
-                    const count = packages.filter(
+                    const catProducts = packages.filter(
                       (p) => p.category === cat.id
-                    ).length;
+                    );
+                    const count = catProducts.length;
+                    const coverUrl = resolveCategoryCoverImage(
+                      cat,
+                      catProducts
+                    );
                     const isOther = isOtherGamesCategory(cat);
                     const prev = orderedAdminCategories[idx - 1];
                     const nextCat = orderedAdminCategories[idx + 1];
@@ -1530,6 +1555,29 @@ export function AdminDashboard() {
                           <span className="w-5 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
                             {idx + 1}
                           </span>
+                          <label
+                            title={`Upload custom game cover for ${cat.name}`}
+                            className="relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--bg-deep)] hover:border-[var(--accent)]"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={resolveCmsMediaUrl(coverUrl)}
+                              alt={cat.name}
+                              className="h-full w-full object-cover"
+                            />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              onChange={(e) => {
+                                void handleCategoryImageUpload(
+                                  cat.id,
+                                  e.target.files?.[0]
+                                );
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
                           <span className="text-[var(--text-primary)] truncate">
                             {cat.name}
                           </span>
@@ -1692,7 +1740,7 @@ export function AdminDashboard() {
                         onChange={(e) => setNewPkgCategory(e.target.value)}
                         className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                       >
-                        {categories.map((cat) => (
+                        {orderedAdminCategories.map((cat) => (
                           <option key={cat.id} value={cat.id}>
                             {cat.name}
                           </option>
@@ -3044,7 +3092,7 @@ export function AdminDashboard() {
                   }
                   className="h-10 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 >
-                  {categories.map((cat) => (
+                  {orderedAdminCategories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
                     </option>

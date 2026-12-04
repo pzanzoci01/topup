@@ -27,6 +27,7 @@ import {
   sendOrderScreenshotToGmail,
 } from "@/lib/githubCms";
 import {
+  resolveCategoryCoverImage,
   resolveCheckoutFieldConfig,
   sortCategoriesForDisplay,
 } from "@/lib/promotions";
@@ -35,6 +36,7 @@ import type { Order, TopUpPackage } from "@/lib/types";
 
 interface OrderModalProps {
   selectedPackage: TopUpPackage;
+  initialShowPriceList?: boolean;
   onClose: () => void;
   onOrderCreated: (order: Order) => void;
 }
@@ -83,6 +85,7 @@ function PackageTileIcon({ pkg }: { pkg: TopUpPackage }) {
 
 export function OrderModal({
   selectedPackage,
+  initialShowPriceList = false,
   onClose,
   onOrderCreated,
 }: OrderModalProps) {
@@ -98,7 +101,9 @@ export function OrderModal({
   const [activePackage, setActivePackage] =
     useState<TopUpPackage>(selectedPackage);
   const [quantity, setQuantity] = useState(1);
-  const [showPackagePicker, setShowPackagePicker] = useState(false);
+  const [showPackagePicker, setShowPackagePicker] = useState(
+    Boolean(initialShowPriceList)
+  );
   const [playerUid, setPlayerUid] = useState("");
   const [playerIgn, setPlayerIgn] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -138,6 +143,23 @@ export function OrderModal({
 
   const activeCategory = categories.find(
     (c) => c.id === activePackage.category
+  );
+
+  const bannerCoverImage = useMemo(
+    () =>
+      initialShowPriceList
+        ? resolveCategoryCoverImage(activeCategory, categoryPackages)
+        : activePackage.image,
+    [initialShowPriceList, activeCategory, categoryPackages, activePackage.image]
+  );
+
+  const lowestCategoryPrice = useMemo(
+    () =>
+      categoryPackages.reduce(
+        (min, pkg) => (pkg.priceNpr < min ? pkg.priceNpr : min),
+        activePackage.priceNpr
+      ),
+    [categoryPackages, activePackage.priceNpr]
   );
 
   const fieldConfig = resolveCheckoutFieldConfig(
@@ -344,7 +366,7 @@ export function OrderModal({
         <div className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-deep)] px-5 py-4 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={resolveCmsMediaUrl(activePackage.image)}
+            src={resolveCmsMediaUrl(bannerCoverImage)}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-md scale-110"
@@ -361,19 +383,29 @@ export function OrderModal({
             <div className="flex items-center gap-3.5 min-w-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={resolveCmsMediaUrl(activePackage.image)}
-                alt={activePackage.name}
+                src={resolveCmsMediaUrl(bannerCoverImage)}
+                alt={
+                  initialShowPriceList
+                    ? activeCategory?.name || activePackage.name
+                    : activePackage.name
+                }
                 className="h-12 w-12 shrink-0 rounded-xl object-cover border border-[var(--border-strong)] bg-[var(--bg-card)]"
               />
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--price-accent)] truncate">
-                  {activeCategory?.name || settings.brandName}
+                  {initialShowPriceList
+                    ? settings.brandName
+                    : activeCategory?.name || settings.brandName}
                 </p>
                 <h2
                   id="order-modal-title"
                   className="text-base sm:text-lg font-semibold text-[var(--text-primary)] truncate"
                 >
-                  {createdOrder ? "Order received" : activePackage.name}
+                  {createdOrder
+                    ? "Order received"
+                    : initialShowPriceList
+                      ? activeCategory?.name || activePackage.name
+                      : activePackage.name}
                 </h2>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                   <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 px-2 py-0.5">
@@ -384,6 +416,12 @@ export function OrderModal({
                     />
                     {activePackage.deliveryTime}
                   </span>
+                  {initialShowPriceList && categoryPackages.length > 1 && (
+                    <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 px-2 py-0.5 tabular-nums">
+                      {categoryPackages.length} packages · From{" "}
+                      {formatNpr(lowestCategoryPrice)}
+                    </span>
+                  )}
                   <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 px-2 py-0.5 font-mono text-[var(--price-accent)] tabular-nums">
                     {formatNpr(totalNpr)}
                     {quantity > 1 ? ` (×${quantity})` : ""}
@@ -505,26 +543,112 @@ export function OrderModal({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-              {/* Compact Selected Product + Quantity Stepper Row */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] px-4 py-2.5 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <PackageTileIcon pkg={activePackage} />
-                    <span className="font-medium text-[var(--text-primary)] truncate">
-                      {activePackage.name}
-                    </span>
-                    <span className="text-[var(--text-muted)]">·</span>
-                    <span className="font-mono font-semibold text-[var(--price-accent)] tabular-nums shrink-0">
-                      {formatNpr(activePackage.priceNpr)}
+              {/* FULL GAME PRICE LIST (when opened by clicking a Game Card) */}
+              {initialShowPriceList ? (
+                <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
+                        1
+                      </span>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        Select Package
+                      </h3>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {categoryPackages.length}{" "}
+                      {categoryPackages.length === 1 ? "option" : "options"} · NPR
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="flex items-center gap-1.5">
+                  {/* Quick Game Switcher so customers can compare different games' price lists */}
+                  {categoriesWithStock.length > 1 && (
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                      {categoriesWithStock.map((cat) => {
+                        const isCatActive = cat.id === activePackage.category;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              const firstInCat = inStockPackages.find(
+                                (p) => p.category === cat.id
+                              );
+                              if (firstInCat) {
+                                setActivePackage(firstInCat);
+                                setQuantity(1);
+                              }
+                            }}
+                            className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                              isCatActive
+                                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Selectable Price List Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {categoryPackages.map((pkg) => {
+                      const selected = pkg.id === activePackage.id;
+                      return (
+                        <button
+                          key={pkg.id}
+                          type="button"
+                          onClick={() => setActivePackage(pkg)}
+                          className={`relative flex flex-col items-center justify-center gap-1 theme-inner border px-3 py-3 text-center transition-all active:scale-[0.98] ${
+                            selected
+                              ? "border-[var(--accent)] bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]/40"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-card)] hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          {selected && (
+                            <CheckCircleIcon
+                              size={14}
+                              weight="fill"
+                              className="absolute right-2 top-2 text-[var(--accent)]"
+                            />
+                          )}
+                          <div className="flex items-center justify-center gap-1.5 max-w-full px-3">
+                            <PackageTileIcon pkg={pkg} />
+                            <span className="text-xs sm:text-[13px] font-semibold text-[var(--text-primary)] leading-tight line-clamp-2">
+                              {pkg.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs sm:text-sm font-bold text-[var(--price-accent)] tabular-nums">
+                            {formatNpr(pkg.priceNpr)}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)]">
+                            {pkg.deliveryTime}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Package + Quantity Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <PackageTileIcon pkg={activePackage} />
+                      <span className="font-medium text-[var(--text-primary)] truncate">
+                        {activePackage.name}
+                      </span>
+                      <span className="text-[var(--text-muted)]">·</span>
+                      <span className="font-mono font-semibold text-[var(--price-accent)] tabular-nums shrink-0">
+                        {formatNpr(totalNpr)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[11px] text-[var(--text-muted)]">
                         Qty
                       </span>
-                      <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden">
+                      <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-page)] overflow-hidden">
                         <button
                           type="button"
                           onClick={() =>
@@ -565,88 +689,155 @@ export function OrderModal({
                         </button>
                       </div>
                     </div>
-
-                    {categoryPackages.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPackagePicker((v) => !v)}
-                        className="font-medium text-[var(--accent-ink)] hover:underline"
-                      >
-                        {showPackagePicker ? "Done" : "Change"}
-                      </button>
-                    )}
                   </div>
                 </div>
+              ) : (
+                /* Compact Selected Product + Quantity Stepper Row (when opened from a specific product) */
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] px-4 py-2.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <PackageTileIcon pkg={activePackage} />
+                      <span className="font-medium text-[var(--text-primary)] truncate">
+                        {activePackage.name}
+                      </span>
+                      <span className="text-[var(--text-muted)]">·</span>
+                      <span className="font-mono font-semibold text-[var(--price-accent)] tabular-nums shrink-0">
+                        {formatNpr(activePackage.priceNpr)}
+                      </span>
+                    </div>
 
-                {showPackagePicker && categoryPackages.length > 1 && (
-                  <div className="theme-inner border border-[var(--border-strong)] bg-[var(--bg-page)] p-3.5 space-y-3">
-                    {categoriesWithStock.length > 1 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {categoriesWithStock.map((cat) => {
-                          const isCatActive =
-                            cat.id === activePackage.category;
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          Qty
+                        </span>
+                        <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity((q) => Math.max(1, q - 1))
+                            }
+                            disabled={quantity <= 1}
+                            aria-label="Decrease quantity"
+                            className="flex h-7 w-7 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                          >
+                            <MinusIcon size={12} weight="bold" />
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            max={99}
+                            aria-label="Quantity"
+                            value={quantity}
+                            onChange={(e) => {
+                              const parsed = Number.parseInt(
+                                e.target.value,
+                                10
+                              );
+                              if (Number.isFinite(parsed)) {
+                                setQuantity(Math.max(1, Math.min(99, parsed)));
+                              } else if (e.target.value === "") {
+                                setQuantity(1);
+                              }
+                            }}
+                            className="h-7 w-9 bg-transparent text-center font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity((q) => Math.min(99, q + 1))
+                            }
+                            disabled={quantity >= 99}
+                            aria-label="Increase quantity"
+                            className="flex h-7 w-7 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                          >
+                            <PlusIcon size={12} weight="bold" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {categoryPackages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPackagePicker((v) => !v)}
+                          className="font-medium text-[var(--accent-ink)] hover:underline"
+                        >
+                          {showPackagePicker ? "Done" : "Change"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {showPackagePicker && categoryPackages.length > 1 && (
+                    <div className="theme-inner border border-[var(--border-strong)] bg-[var(--bg-page)] p-3.5 space-y-3">
+                      {categoriesWithStock.length > 1 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {categoriesWithStock.map((cat) => {
+                            const isCatActive =
+                              cat.id === activePackage.category;
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  const firstInCat = inStockPackages.find(
+                                    (p) => p.category === cat.id
+                                  );
+                                  if (firstInCat) setActivePackage(firstInCat);
+                                }}
+                                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                                  isCatActive
+                                    ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                                    : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                                }`}
+                              >
+                                {cat.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {categoryPackages.map((pkg) => {
+                          const selected = pkg.id === activePackage.id;
                           return (
                             <button
-                              key={cat.id}
+                              key={pkg.id}
                               type="button"
                               onClick={() => {
-                                const firstInCat = inStockPackages.find(
-                                  (p) => p.category === cat.id
-                                );
-                                if (firstInCat) setActivePackage(firstInCat);
+                                setActivePackage(pkg);
+                                setShowPackagePicker(false);
                               }}
-                              className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                                isCatActive
-                                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                                  : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                              className={`flex flex-col items-center justify-center gap-0.5 theme-inner border px-2.5 py-2.5 text-center transition-all ${
+                                selected
+                                  ? "border-[var(--accent)] bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]/40"
+                                  : "border-[var(--border-hairline)] bg-[var(--bg-card)] hover:border-[var(--border-strong)]"
                               }`}
                             >
-                              {cat.name}
+                              <div className="flex items-center justify-center gap-1.5 max-w-full">
+                                <PackageTileIcon pkg={pkg} />
+                                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                  {pkg.name}
+                                </span>
+                              </div>
+                              <span className="font-mono text-xs font-semibold text-[var(--price-accent)] tabular-nums">
+                                {formatNpr(pkg.priceNpr)}
+                              </span>
                             </button>
                           );
                         })}
                       </div>
-                    )}
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {categoryPackages.map((pkg) => {
-                        const selected = pkg.id === activePackage.id;
-                        return (
-                          <button
-                            key={pkg.id}
-                            type="button"
-                            onClick={() => {
-                              setActivePackage(pkg);
-                              setShowPackagePicker(false);
-                            }}
-                            className={`flex flex-col items-center justify-center gap-0.5 theme-inner border px-2.5 py-2.5 text-center transition-all ${
-                              selected
-                                ? "border-[var(--accent)] bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]/40"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-card)] hover:border-[var(--border-strong)]"
-                            }`}
-                          >
-                            <div className="flex items-center justify-center gap-1.5 max-w-full">
-                              <PackageTileIcon pkg={pkg} />
-                              <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                                {pkg.name}
-                              </span>
-                            </div>
-                            <span className="font-mono text-xs font-semibold text-[var(--price-accent)] tabular-nums">
-                              {formatNpr(pkg.priceNpr)}
-                            </span>
-                          </button>
-                        );
-                      })}
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
-              {/* STEP 1: DYNAMIC ACCOUNT / GAME INFO */}
+              {/* STEP: DYNAMIC ACCOUNT / GAME INFO */}
               <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 sm:p-5 space-y-4">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
-                    1
+                    {initialShowPriceList ? "2" : "1"}
                   </span>
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     {fieldConfig.formHeading}
@@ -753,12 +944,12 @@ export function OrderModal({
                 </div>
               </div>
 
-              {/* STEP 2: FONEPAY QR & RECEIPT */}
+              {/* STEP: FONEPAY QR & RECEIPT */}
               <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[#070a12]">
-                      2
+                      {initialShowPriceList ? "3" : "2"}
                     </span>
                     <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                       Pay via Fonepay QR &amp; upload receipt

@@ -491,8 +491,34 @@ export async function publishCmsFromServer(
     });
   }
 
+  const nextCategories: ProductCategory[] = [];
+  for (let i = 0; i < categories.length; i += 1) {
+    const cat = categories[i];
+    if (cat.image && cat.image.startsWith("data:image/")) {
+      const base64 = cat.image.split(",")[1];
+      if (base64) {
+        const ext = cat.image.startsWith("data:image/webp") ? "webp" : "png";
+        const fileName = `${slugifyFileName(cat.name || cat.id)}-${Date.now().toString(36)}-${i}.${ext}`;
+        const repoPath = `public/images/categories/${fileName}`;
+        const buf = Buffer.from(base64, "base64");
+        candidates.push({
+          repoPath,
+          base64,
+          blobSha: computeGitBlobSha(buf),
+          isImage: true,
+        });
+        nextCategories.push({
+          ...cat,
+          image: `/images/categories/${fileName}`,
+        });
+        continue;
+      }
+    }
+    nextCategories.push(cat);
+  }
+
   const catalogJson = `${JSON.stringify(nextPackages, null, 2)}\n`;
-  const categoriesJson = `${JSON.stringify(categories, null, 2)}\n`;
+  const categoriesJson = `${JSON.stringify(nextCategories, null, 2)}\n`;
   const configJson = `${JSON.stringify(nextConfig, null, 2)}\n`;
   const promotionsJson = `${JSON.stringify(nextPromotions, null, 2)}\n`;
 
@@ -585,7 +611,7 @@ export async function publishCmsFromServer(
   if (changedFiles.length === 0) {
     return {
       publishedPackages: nextPackages,
-      publishedCategories: categories,
+      publishedCategories: nextCategories,
       publishedConfig: nextConfig,
       publishedPromotions: nextPromotions,
       uploadedImagesCount: 0,
@@ -741,7 +767,7 @@ export async function publishCmsFromServer(
 
   return {
     publishedPackages: nextPackages,
-    publishedCategories: categories,
+    publishedCategories: nextCategories,
     publishedConfig: nextConfig,
     publishedPromotions: nextPromotions,
     uploadedImagesCount,

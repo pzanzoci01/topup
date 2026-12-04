@@ -20,7 +20,7 @@ import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
 import { PromotionsShowcase } from "@/components/PromotionsShowcase";
 import { StatusBadge } from "@/components/StatusBadge";
-import { TopUpShelfGrid } from "@/components/TopUpShelfGrid";
+import { GameCardsStrip, TopUpShelfGrid } from "@/components/TopUpShelfGrid";
 import { useStore } from "@/components/StoreProvider";
 import { resolveCmsMediaUrl } from "@/lib/githubCms";
 import { sortCategoriesForDisplay } from "@/lib/promotions";
@@ -40,10 +40,14 @@ export function Storefront() {
     myOrderIds,
     settings,
   } = useStore();
-  const [selectedPackage, setSelectedPackage] = useState<TopUpPackage | null>(
-    null
-  );
+  const [checkoutState, setCheckoutState] = useState<{
+    pkg: TopUpPackage;
+    openPriceList: boolean;
+  } | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [topupViewMode, setTopupViewMode] = useState<"games" | "shelves">(
+    "games"
+  );
   const [showcaseSearch, setShowcaseSearch] = useState("");
   const [trackedOrderId, setTrackedOrderId] = useState<string>("");
 
@@ -51,6 +55,19 @@ export function Storefront() {
     () => packages.filter((p) => p.inStock),
     [packages]
   );
+
+  const openProductCheckout = (pkg: TopUpPackage) => {
+    setCheckoutState({ pkg, openPriceList: false });
+  };
+
+  const openGamePriceList = (categoryId: string) => {
+    const firstInCat =
+      availablePackages.find((p) => p.category === categoryId) ||
+      availablePackages[0];
+    if (firstInCat) {
+      setCheckoutState({ pkg: firstInCat, openPriceList: true });
+    }
+  };
 
   const orderedCategories = useMemo(
     () => sortCategoriesForDisplay(categories),
@@ -130,15 +147,17 @@ export function Storefront() {
       <>
         <MobileAppHome
           fullViewport
-          onSelectPackage={setSelectedPackage}
+          onSelectPackage={openProductCheckout}
+          onOpenGamePriceList={openGamePriceList}
           trackedOrderId={trackedOrderId}
           onSelectOrderId={setTrackedOrderId}
         />
-        {selectedPackage && (
+        {checkoutState && (
           <OrderModal
-            key={selectedPackage.id}
-            selectedPackage={selectedPackage}
-            onClose={() => setSelectedPackage(null)}
+            key={`${checkoutState.pkg.id}-${checkoutState.openPriceList ? "pl" : "direct"}`}
+            selectedPackage={checkoutState.pkg}
+            initialShowPriceList={checkoutState.openPriceList}
+            onClose={() => setCheckoutState(null)}
             onOrderCreated={handleOrderCreated}
           />
         )}
@@ -152,7 +171,8 @@ export function Storefront() {
       {useMobileApp && (
         <div className="md:hidden">
           <MobileAppHome
-            onSelectPackage={setSelectedPackage}
+            onSelectPackage={openProductCheckout}
+            onOpenGamePriceList={openGamePriceList}
             trackedOrderId={trackedOrderId}
             onSelectOrderId={setTrackedOrderId}
           />
@@ -190,37 +210,53 @@ export function Storefront() {
 
               <section id="products" className="scroll-mt-20 py-8">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
-                  {/* Compact Store Search & Category Filter Row */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Compact Store Search, View Mode & Category Filter Row */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedCategory("all")}
+                        onClick={() => {
+                          setSelectedCategory("all");
+                          setTopupViewMode("games");
+                        }}
                         className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
-                          selectedCategory === "all"
+                          selectedCategory === "all" &&
+                          topupViewMode === "games" &&
+                          !showcaseSearch.trim()
                             ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                             : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        All ({availablePackages.length})
+                        All Games ({activeCategories.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategory("all");
+                          setTopupViewMode("shelves");
+                        }}
+                        className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
+                          selectedCategory === "all" &&
+                          topupViewMode === "shelves"
+                            ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        All Packages ({availablePackages.length})
                       </button>
                       {activeCategories.map((cat) => (
                         <button
                           key={cat.id}
                           type="button"
-                          onClick={() => setSelectedCategory(cat.id)}
-                          className={`h-9 theme-control border px-3.5 text-xs font-medium transition-colors ${
-                            selectedCategory === cat.id
-                              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                          }`}
+                          onClick={() => openGamePriceList(cat.id)}
+                          className="h-9 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--text-primary)]"
                         >
                           {cat.name}
                         </button>
                       ))}
                     </div>
 
-                    <div className="relative w-full sm:w-64 shrink-0">
+                    <div className="relative w-full lg:w-64 shrink-0">
                       <MagnifyingGlassIcon
                         size={15}
                         className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -229,19 +265,26 @@ export function Storefront() {
                         type="text"
                         value={showcaseSearch}
                         onChange={(e) => setShowcaseSearch(e.target.value)}
-                        placeholder="Search games or subscriptions"
+                        placeholder="Search games or packages"
                         className="w-full h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  {/* Categorized Top-Up Shelves */}
+                  {/* Clickable Game Cards (default) or Individual Package Shelves (when searching / browsing all) */}
                   <TopUpShelfGrid
                     packages={visiblePackages}
                     categories={categories}
                     selectedCategory={selectedCategory}
                     onSelectCategory={setSelectedCategory}
-                    onSelectPackage={setSelectedPackage}
+                    onSelectPackage={openProductCheckout}
+                    onOpenGamePriceList={openGamePriceList}
+                    viewMode={
+                      showcaseSearch.trim() || selectedCategory !== "all"
+                        ? "shelves"
+                        : topupViewMode
+                    }
+                    onChangeViewMode={setTopupViewMode}
                   />
                 </div>
               </section>
@@ -389,7 +432,7 @@ export function Storefront() {
                             <button
                               key={pkg.id}
                               type="button"
-                              onClick={() => setSelectedPackage(pkg)}
+                              onClick={() => openProductCheckout(pkg)}
                               className="group flex w-full items-center justify-between gap-3 theme-control px-2 py-2.5 text-left transition-colors duration-150 hover:bg-[var(--bg-raised)]"
                             >
                               <div className="flex items-center gap-3 min-w-0">
@@ -436,7 +479,14 @@ export function Storefront() {
 
               {/* Products Grid */}
               <section id="products" className="scroll-mt-20 py-14">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+                  <GameCardsStrip
+                    packages={availablePackages}
+                    categories={categories}
+                    onOpenGamePriceList={openGamePriceList}
+                  />
+
+                  <div>
                   <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
                     <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
                       Products
@@ -511,7 +561,7 @@ export function Storefront() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => setSelectedPackage(pkg)}
+                              onClick={() => openProductCheckout(pkg)}
                               className="inline-flex h-9 items-center justify-center theme-control bg-[var(--accent)] px-3.5 text-xs sm:text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
                             >
                               Buy
@@ -520,6 +570,7 @@ export function Storefront() {
                         </div>
                       </div>
                     ))}
+                  </div>
                   </div>
                 </div>
               </section>
@@ -696,6 +747,14 @@ export function Storefront() {
               {/* Category Shelf + 4-Column Store Catalog Above the Fold */}
               <section id="products" className="scroll-mt-20 py-6">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-6">
+                  {!showcaseSearch.trim() && (
+                    <GameCardsStrip
+                      packages={availablePackages}
+                      categories={categories}
+                      onOpenGamePriceList={openGamePriceList}
+                    />
+                  )}
+
                   {activeCategories.length > 1 && (
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -758,7 +817,7 @@ export function Storefront() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => setSelectedPackage(pkg)}
+                              onClick={() => openProductCheckout(pkg)}
                               className="inline-flex h-8 items-center theme-control bg-[var(--accent)] px-3 text-xs font-medium text-white hover:opacity-90"
                             >
                               Buy
@@ -865,6 +924,14 @@ export function Storefront() {
                     </div>
                   </div>
 
+                  <div className="mt-6">
+                    <GameCardsStrip
+                      packages={availablePackages}
+                      categories={categories}
+                      onOpenGamePriceList={openGamePriceList}
+                    />
+                  </div>
+
                   <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* Left Category Sidebar */}
                     <aside className="lg:col-span-3 theme-card border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3 space-y-1">
@@ -942,7 +1009,7 @@ export function Storefront() {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedPackage(pkg)}
+                                  onClick={() => openProductCheckout(pkg)}
                                   className="inline-flex h-8 items-center theme-control bg-[var(--accent)] px-3 text-xs font-medium text-white hover:opacity-90"
                                 >
                                   Buy
@@ -1039,7 +1106,14 @@ export function Storefront() {
               />
 
               <section id="products" className="scroll-mt-20 py-12">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+                  <GameCardsStrip
+                    packages={availablePackages}
+                    categories={categories}
+                    onOpenGamePriceList={openGamePriceList}
+                  />
+
+                  <div>
                   <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                     <h2 className="text-xl font-medium text-[var(--text-primary)]">
                       Store items
@@ -1101,13 +1175,14 @@ export function Storefront() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setSelectedPackage(pkg)}
+                          onClick={() => openProductCheckout(pkg)}
                           className="inline-flex h-9 shrink-0 items-center theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white hover:opacity-90"
                         >
                           Buy
                         </button>
                       </div>
                     ))}
+                  </div>
                   </div>
                 </div>
               </section>
@@ -1253,11 +1328,12 @@ export function Storefront() {
       </div>
 
       {/* Checkout Modal shared across Mobile App & Desktop Homepages */}
-      {selectedPackage && (
+      {checkoutState && (
         <OrderModal
-          key={selectedPackage.id}
-          selectedPackage={selectedPackage}
-          onClose={() => setSelectedPackage(null)}
+          key={`${checkoutState.pkg.id}-${checkoutState.openPriceList ? "pl" : "direct"}`}
+          selectedPackage={checkoutState.pkg}
+          initialShowPriceList={checkoutState.openPriceList}
+          onClose={() => setCheckoutState(null)}
           onOrderCreated={handleOrderCreated}
         />
       )}

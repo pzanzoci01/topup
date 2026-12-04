@@ -3,7 +3,33 @@ import type {
   ProductCategory,
   Promotion,
   PromotionEffectiveStatus,
+  TopUpPackage,
 } from "./types";
+
+const DEFAULT_FALLBACK_IMAGE = "/images/default.jpg";
+
+/**
+ * Picks the best cover artwork for a game/category card:
+ * 1. Explicit category cover image uploaded in Admin
+ * 2. First product in that category with a custom (non-default) image
+ * 3. First product's image in that category
+ * 4. Default placeholder image
+ */
+export function resolveCategoryCoverImage(
+  cat: Pick<ProductCategory, "image"> | undefined,
+  items: Pick<TopUpPackage, "image">[]
+): string {
+  const explicit = cat?.image?.trim();
+  if (explicit) return explicit;
+  const customProductImg = items.find(
+    (item) =>
+      item.image &&
+      item.image.trim() !== "" &&
+      item.image.trim() !== DEFAULT_FALLBACK_IMAGE
+  );
+  if (customProductImg) return customProductImg.image;
+  return items[0]?.image || DEFAULT_FALLBACK_IMAGE;
+}
 
 /**
  * Identifies the catch-all "Other Games" category so it always renders last.
