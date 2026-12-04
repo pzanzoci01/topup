@@ -328,5 +328,15 @@
     "deliveryTime": "5–10 mins",
     "inStock": true,
     "image": "/images/products/weekly-lite-pass-mx9i0g30.webp"
+  },
+  {
+    "id": "prod-mx9jzro5",
+    "name": "2000 BDT",
+    "diamonds": 2000,
+    "category": "unipin-gift-card",
+    "priceNpr": 2370,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/2000-bdt-mx9k0iis.webp"
   }
 ]
