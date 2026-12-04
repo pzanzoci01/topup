@@ -187,7 +187,7 @@
     "priceNpr": 450,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/netflix-1-month-mx9iwavb.webp"
   },
   {
     "id": "sub-spotify-1m",
@@ -197,7 +197,7 @@
     "priceNpr": 350,
     "deliveryTime": "10–20 mins",
     "inStock": true,
-    "image": "/images/default.jpg"
+    "image": "/images/products/spotify-premium-1m-mx9iwavb.webp"
   },
   {
     "id": "sub-youtube-1m",
@@ -207,7 +207,7 @@
     "priceNpr": 290,
     "deliveryTime": "10–20 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/youtube-premium-1m-mx9iwavb.webp"
   },
   {
     "id": "sub-canva-1m",
@@ -217,7 +217,7 @@
     "priceNpr": 199,
     "deliveryTime": "10–15 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/canva-pro-1-month-mx9iwavb.webp"
   },
   {
     "id": "sub-gemini-1m",
@@ -227,7 +227,7 @@
     "priceNpr": 990,
     "deliveryTime": "10–20 mins",
     "inStock": false,
-    "image": "/images/default.jpg"
+    "image": "/images/products/gemini-ai-pro-1m-mx9iwavc.webp"
   },
   {
     "id": "other-genshin-welkin",
