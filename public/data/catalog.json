@@ -268,5 +268,45 @@
     "deliveryTime": "5–10 mins",
     "inStock": false,
     "image": "/images/products/valorant-950-vp-mx7ssje8.webp"
+  },
+  {
+    "id": "prod-mx9hkt51",
+    "name": "km",
+    "diamonds": 0,
+    "category": "mobile-legends",
+    "priceNpr": 19,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/default.jpg"
+  },
+  {
+    "id": "prod-mx9hmhj3",
+    "name": "Monthly Pass",
+    "diamonds": 0,
+    "category": "free-fire-diamonds",
+    "priceNpr": 1000,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/monthly-pass-mx9i0g30.webp"
+  },
+  {
+    "id": "prod-mx9huq4j",
+    "name": "Weekly Pass",
+    "diamonds": 0,
+    "category": "free-fire-diamonds",
+    "priceNpr": 200,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/weekly-pass-mx9i0g30.webp"
+  },
+  {
+    "id": "prod-mx9hx306",
+    "name": "Weekly Lite Pass",
+    "diamonds": 0,
+    "category": "free-fire-diamonds",
+    "priceNpr": 60,
+    "deliveryTime": "5–10 mins",
+    "inStock": true,
+    "image": "/images/products/weekly-lite-pass-mx9i0g30.webp"
   }
 ]
