@@ -3,7 +3,7 @@
     "id": "free-fire-diamonds",
     "name": "Free Fire Diamonds",
     "formPreset": "free-fire",
-    "featured": false
+    "featured": true
   },
   {
     "id": "mobile-legends",
