@@ -1,7 +1,7 @@
 {
   "signedBy": "kmtoup5@gmail.com",
   "role": "admin",
-  "signedAt": "2026-12-04T21:48:12.445Z",
-  "payloadHash": "bcc9a8e2409000cf61af23a88d17356c5563bc13e569a337c4018a0eb65fcbec",
-  "signature": "b147e4b558136ec5c58e426449b2a7b3ae4a36fee839441bd4c055f304f3c0f6"
+  "signedAt": "2026-12-04T21:50:34.512Z",
+  "payloadHash": "bb5ed312633fc198d29271a7e4eead229c5f34edc86ea646ad87a3fd89bc33b4",
+  "signature": "ecccab22c1648b40508663aa3ac8a02d3b9cc15674652d3328a4919b3a86336c"
 }
