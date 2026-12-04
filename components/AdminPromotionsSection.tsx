@@ -20,6 +20,7 @@ import {
   UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { PromoBannerCarousel } from "@/components/PromoBannerCarousel";
 import {
   FullWidthPromoBanner,
   HalfWidthPromoBanner,
@@ -29,6 +30,7 @@ import {
 import { convertImageToWebP, resolveCmsMediaUrl } from "@/lib/githubCms";
 import {
   formatScheduleLabel,
+  getActivePromotions,
   getPromotionEffectiveStatus,
   getPromotionStats,
   toDatetimeLocalValue,
@@ -44,6 +46,7 @@ import type {
 interface AdminPromotionsSectionProps {
   promotions: Promotion[];
   nowMs: number | null;
+  brandName?: string;
   onUpdatePromotions: (next: Promotion[], forceSync?: boolean) => Promise<void>;
 }
 
@@ -117,6 +120,7 @@ function createEmptyDraft(type: PromotionType = "full-banner"): Promotion {
 export function AdminPromotionsSection({
   promotions,
   nowMs,
+  brandName = "KM TOPUP",
   onUpdatePromotions,
 }: AdminPromotionsSectionProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -134,6 +138,11 @@ export function AdminPromotionsSection({
 
   const stats = useMemo(
     () => getPromotionStats(promotions, nowMs),
+    [promotions, nowMs]
+  );
+
+  const liveSlots = useMemo(
+    () => getActivePromotions(promotions, nowMs),
     [promotions, nowMs]
   );
 
@@ -367,6 +376,152 @@ export function AdminPromotionsSection({
           </button>
         ))}
       </div>
+
+      {/* Live Homepage Promotion Formats Overview + Placeholder Preview */}
+      {!editingDraft && (
+        <div className="theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Currently running on homepage (by Promotion format)
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Shows which format is live right now. Publishing a custom{" "}
+                <strong className="text-[var(--text-primary)]">
+                  Full-width
+                </strong>{" "}
+                banner automatically replaces the default Nepal placeholder
+                carousel.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* Slot 1: Full-width */}
+            <div className="flex flex-col justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
+                    Full-width banner
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                      liveSlots.fullBanner
+                        ? "border-[#4cc38a]/35 bg-[#4cc38a]/12 text-[#4cc38a]"
+                        : "border-[#e5a93c]/35 bg-[#e5a93c]/12 text-[#e5a93c]"
+                    }`}
+                  >
+                    {liveSlots.fullBanner ? "Custom live" : "Placeholder live"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[var(--text-secondary)] truncate">
+                  {liveSlots.fullBanner
+                    ? liveSlots.fullBanner.title
+                    : "4-slide Nepal Membership & Top-Up Carousel"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  liveSlots.fullBanner
+                    ? startEdit(liveSlots.fullBanner)
+                    : startCreate("full-banner")
+                }
+                className="h-8 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+              >
+                {liveSlots.fullBanner
+                  ? "Edit active full-width"
+                  : "Replace with custom full-width"}
+              </button>
+            </div>
+
+            {/* Slot 2: Half-width */}
+            <div className="flex flex-col justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
+                    Half-width banners
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                      liveSlots.halfBanners.length > 0
+                        ? "border-[#4cc38a]/35 bg-[#4cc38a]/12 text-[#4cc38a]"
+                        : "border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {liveSlots.halfBanners.length > 0
+                      ? `${liveSlots.halfBanners.length}/2 live`
+                      : "None active"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[var(--text-secondary)] truncate">
+                  {liveSlots.halfBanners.length > 0
+                    ? liveSlots.halfBanners.map((b) => b.title).join(" · ")
+                    : "Hidden on homepage until you add one"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => startCreate("half-banner")}
+                className="h-8 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+              >
+                + Add half-width banner
+              </button>
+            </div>
+
+            {/* Slot 3: Simple */}
+            <div className="flex flex-col justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
+                    Simple promotions
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                      liveSlots.simplePromotions.length > 0
+                        ? "border-[#4cc38a]/35 bg-[#4cc38a]/12 text-[#4cc38a]"
+                        : "border-[var(--border-strong)] bg-[var(--bg-raised)] text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {liveSlots.simplePromotions.length > 0
+                      ? `${liveSlots.simplePromotions.length} live`
+                      : "None active"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[var(--text-secondary)] truncate">
+                  {liveSlots.simplePromotions.length > 0
+                    ? liveSlots.simplePromotions.map((s) => s.title).join(" · ")
+                    : "Hidden on homepage until you add one"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => startCreate("simple")}
+                className="h-8 theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+              >
+                + Add simple promotion
+              </button>
+            </div>
+          </div>
+
+          {/* Live Preview of the Active Placeholder Carousel when no custom Full-width banner exists */}
+          {!liveSlots.fullBanner && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#e5a93c]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#e5a93c]" />
+                  Active placeholder preview · Format: Full-width banner
+                  (4-slide Nepal Carousel)
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Auto-replaced once you publish a Full-width banner
+                </span>
+              </div>
+              <PromoBannerCarousel brandName={brandName} compact />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Create / Edit Promotion Editor with Live Preview */}
       {editingDraft ? (

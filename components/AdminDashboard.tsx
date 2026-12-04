@@ -2018,6 +2018,7 @@ export function AdminDashboard() {
             <AdminPromotionsSection
               promotions={promotions}
               nowMs={nowMs}
+              brandName={settings.brandName}
               onUpdatePromotions={async (next) => {
                 updatePromotions(next, true);
               }}
