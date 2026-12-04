@@ -74,7 +74,7 @@
     "name": "Monthly Membership",
     "diamonds": 2600,
     "category": "passes-memberships",
-    "priceNpr": 970,
+    "priceNpr": 980,
     "deliveryTime": "5–15 mins",
     "inStock": true,
     "image": "/images/products/monthly-membership-mx8xhizk.webp"
@@ -304,7 +304,7 @@
     "name": "Monthly Pass",
     "diamonds": 0,
     "category": "free-fire-diamonds",
-    "priceNpr": 1000,
+    "priceNpr": 980,
     "deliveryTime": "5–10 mins",
     "inStock": true,
     "image": "/images/products/monthly-pass-mx9i0g30.webp"
@@ -314,7 +314,7 @@
     "name": "Weekly Pass",
     "diamonds": 0,
     "category": "free-fire-diamonds",
-    "priceNpr": 200,
+    "priceNpr": 195,
     "deliveryTime": "5–10 mins",
     "inStock": true,
     "image": "/images/products/weekly-pass-mx9i0g30.webp"
