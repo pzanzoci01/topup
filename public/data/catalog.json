@@ -1,23 +1,23 @@
 [
   {
     "id": "ff-100",
-    "name": "100 Diamonds",
+    "name": " 115 💎 ",
     "diamonds": 100,
     "category": "free-fire-diamonds",
-    "priceNpr": 155,
+    "priceNpr": 99,
     "deliveryTime": "5–10 mins",
-    "inStock": false,
-    "image": "/images/freefire-diamonds/100-diamonds.webp"
+    "inStock": true,
+    "image": "/images/products/115-mx8wzkdf.webp"
   },
   {
     "id": "ff-310",
-    "name": "310 Diamonds",
+    "name": "240 💎 Daimond ",
     "diamonds": 310,
     "category": "free-fire-diamonds",
-    "priceNpr": 460,
+    "priceNpr": 210,
     "deliveryTime": "5–10 mins",
     "inStock": true,
-    "image": "/images/freefire-diamonds/310-diamonds.webp"
+    "image": "/images/products/240-daimond-mx8wzkdf.webp"
   },
   {
     "id": "ff-520",
