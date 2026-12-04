@@ -23,12 +23,12 @@
   "orderGmail": "58a0ed74d2c04505bd10c8e49ca386b1",
   "optionalEmails": "",
   "theme": {
-    "mode": "navy",
+    "mode": "midnight",
     "accent": "#059669",
     "font": "outfit",
     "radius": "balanced",
     "density": "comfortable",
-    "homepageLayout": "topup-grid",
+    "homepageLayout": "app",
     "mobileAppMode": true
   }
 }
