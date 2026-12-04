@@ -25,8 +25,18 @@ const KEYS = {
   notifications: "km_topup_notifications_v3",
   pendingSync: "km_topup_pending_sync_v1",
   lastSyncedAt: "km_topup_last_synced_at_v1",
+  savedSnapshot: "km_topup_saved_snapshot_v1",
   myOrderIds: "km_topup_my_order_ids_v3",
 } as const;
+
+export type DirtyArea = "categories" | "products" | "promotions" | "settings";
+
+export interface CmsSnapshot {
+  packages: TopUpPackage[];
+  categories: ProductCategory[];
+  promotions: Promotion[];
+  settings: StoreSettings;
+}
 
 export const STORE_SYNC_EVENT = "km-topup-store-updated";
 export const REMOTE_SYNC_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
@@ -153,8 +163,82 @@ export function saveSettings(
   writeLocalJson(KEYS.settings, settings);
 }
 
+export function getSavedSnapshot(): CmsSnapshot | null {
+  return readLocalJson<CmsSnapshot | null>(KEYS.savedSnapshot, null);
+}
+
+export function saveSavedSnapshot(snapshot: CmsSnapshot): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(KEYS.savedSnapshot, JSON.stringify(snapshot));
+  } catch {
+    // ignore storage quota errors on baseline snapshot
+  }
+}
+
+export function getDirtyAreas(current?: Partial<CmsSnapshot>): DirtyArea[] {
+  if (!isBrowser()) return [];
+  const baseline = getSavedSnapshot();
+  if (!baseline) {
+    return window.localStorage.getItem(KEYS.pendingSync) === "1"
+      ? ["categories", "products", "promotions", "settings"]
+      : [];
+  }
+
+  const curCategories = current?.categories ?? getCategories();
+  const curPackages = current?.packages ?? getPackages();
+  const curPromotions = current?.promotions ?? getPromotions();
+  const curSettings = current?.settings ?? getSettings();
+
+  const dirty: DirtyArea[] = [];
+  if (JSON.stringify(curCategories) !== JSON.stringify(baseline.categories)) {
+    dirty.push("categories");
+  }
+  if (JSON.stringify(curPackages) !== JSON.stringify(baseline.packages)) {
+    dirty.push("products");
+  }
+  if (JSON.stringify(curPromotions) !== JSON.stringify(baseline.promotions)) {
+    dirty.push("promotions");
+  }
+  if (JSON.stringify(curSettings) !== JSON.stringify(baseline.settings)) {
+    dirty.push("settings");
+  }
+  return dirty;
+}
+
+export function discardUnsavedChanges(): CmsSnapshot | null {
+  if (!isBrowser()) return null;
+  const baseline = getSavedSnapshot();
+  if (!baseline) {
+    window.localStorage.removeItem(KEYS.pendingSync);
+    notifyStoreChanged();
+    return null;
+  }
+  try {
+    window.localStorage.setItem(KEYS.packages, JSON.stringify(baseline.packages));
+    window.localStorage.setItem(
+      KEYS.categories,
+      JSON.stringify(baseline.categories)
+    );
+    window.localStorage.setItem(
+      KEYS.promotions,
+      JSON.stringify(baseline.promotions)
+    );
+    window.localStorage.setItem(KEYS.settings, JSON.stringify(baseline.settings));
+    window.localStorage.removeItem(KEYS.pendingSync);
+    notifyStoreChanged();
+  } catch {
+    // ignore storage errors
+  }
+  return baseline;
+}
+
 export function hasPendingRemoteSync(): boolean {
   if (!isBrowser()) return false;
+  const baseline = getSavedSnapshot();
+  if (baseline) {
+    return getDirtyAreas().length > 0;
+  }
   return window.localStorage.getItem(KEYS.pendingSync) === "1";
 }
 
@@ -165,8 +249,11 @@ export function getLastRemoteSyncAt(): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function markRemoteSyncedNow(): void {
+export function markRemoteSyncedNow(snapshot?: CmsSnapshot): void {
   if (!isBrowser()) return;
+  if (snapshot) {
+    saveSavedSnapshot(snapshot);
+  }
   window.localStorage.removeItem(KEYS.pendingSync);
   window.localStorage.setItem(KEYS.lastSyncedAt, String(Date.now()));
   notifyStoreChanged();

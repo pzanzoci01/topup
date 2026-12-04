@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "@heroui/react";
 import {
   CircleCheckFill,
@@ -138,6 +139,7 @@ export function AdminDashboard() {
     promotions,
     settings,
     hasPendingSync,
+    dirtyAreas,
     lastSyncError,
     syncingNow,
     loginAdmin,
@@ -148,9 +150,19 @@ export function AdminDashboard() {
     updatePackages,
     updateCategories,
     updatePromotions,
+    discardChanges,
     saveChanges,
     importBackup,
   } = useStore();
+
+  const router = useRouter();
+
+  // Pending navigation target when blocking due to unsaved changes
+  type PendingNavAction =
+    | { type: "section"; section: AdminSection }
+    | { type: "store" }
+    | { type: "logout" };
+  const [pendingNav, setPendingNav] = useState<PendingNavAction | null>(null);
 
   // Login form state
   const [email, setEmail] = useState("");
@@ -170,8 +182,10 @@ export function AdminDashboard() {
   const [rejectReason, setRejectReason] = useState("");
   const [copiedUid, setCopiedUid] = useState("");
 
-  // Settings & Appearance draft state
-  const [draftSettings, setDraftSettings] = useState<StoreSettings>(settings);
+  // Settings & Appearance draft state (null means cleanly in sync with live store settings)
+  const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
+  const draftSettings = settingsDraft ?? settings;
+  const setDraftSettings = setSettingsDraft;
   const [appearancePreviewMode, setAppearancePreviewMode] = useState<
     "desktop" | "mobile"
   >("desktop");
@@ -308,6 +322,42 @@ export function AdminDashboard() {
     return map;
   }, [categories]);
 
+  const hasDraftSettingsDiff = useMemo(
+    () =>
+      settingsDraft !== null &&
+      JSON.stringify(settingsDraft) !== JSON.stringify(settings),
+    [settingsDraft, settings]
+  );
+
+  const effectiveDirtyAreas = useMemo(() => {
+    const set = new Set<string>(dirtyAreas);
+    if (hasDraftSettingsDiff) set.add("settings");
+    return Array.from(set);
+  }, [dirtyAreas, hasDraftSettingsDiff]);
+
+  const hasUnsavedChanges = hasPendingSync || hasDraftSettingsDiff;
+
+  const dirtySummaryLabel = useMemo(() => {
+    const labels: Record<string, string> = {
+      categories: "Categories",
+      products: "Products",
+      promotions: "Promotions",
+      settings: "Settings",
+    };
+    return effectiveDirtyAreas.map((a) => labels[a] || a).join(", ");
+  }, [effectiveDirtyAreas]);
+
+  // Warn before closing tab, refreshing browser, or navigating away externally
+  useEffect(() => {
+    if (!sessionUser || !hasUnsavedChanges) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [sessionUser, hasUnsavedChanges]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
@@ -318,31 +368,78 @@ export function AdminDashboard() {
       setLoginError(res.error || "Invalid email or password.");
       return;
     }
-    setDraftSettings(settings);
+    setDraftSettings(null);
     setPassword("");
   };
 
-  const handleSwitchSection = (sec: AdminSection) => {
-    setActiveSection(sec);
+  const executeNavAction = (action: PendingNavAction) => {
     setMobileNavOpen(false);
-    if (sec === "qr" || sec === "appearance") {
-      setDraftSettings(settings);
-    }
-    if (sec === "team") {
-      void fetchTeam();
+    if (action.type === "section") {
+      setActiveSection(action.section);
+      if (action.section === "qr" || action.section === "appearance") {
+        setDraftSettings(null);
+      }
+      if (action.section === "team") {
+        void fetchTeam();
+      }
+    } else if (action.type === "store") {
+      router.push("/");
+    } else if (action.type === "logout") {
+      void logoutAdmin();
     }
   };
 
-  // Simple unified Save button (local-first + signed sync)
+  const requestNavAction = (action: PendingNavAction) => {
+    if (action.type === "section" && action.section === activeSection) {
+      setMobileNavOpen(false);
+      return;
+    }
+    if (hasUnsavedChanges) {
+      setMobileNavOpen(false);
+      setPendingNav(action);
+      toast.warning("You have unsaved changes", {
+        description: dirtySummaryLabel
+          ? `Unsaved: ${dirtySummaryLabel}. Click Save before leaving.`
+          : "Click Save before leaving or discard your changes.",
+        indicator: <CircleExclamationFill className="h-4 w-4 text-[#e5a93c]" />,
+      });
+      return;
+    }
+    executeNavAction(action);
+  };
+
+  const handleSwitchSection = (sec: AdminSection) => {
+    requestNavAction({ type: "section", section: sec });
+  };
+
+  // Explicit manual Save button (checks local diff, publishes once)
   const handleSimpleSave = async (override?: {
     packages?: TopUpPackage[];
     categories?: ProductCategory[];
     promotions?: Promotion[];
     settings?: StoreSettings;
     forceSync?: boolean;
-  }) => {
-    const res = await saveChanges(override);
-    showNotice(res.message, res.error ? "danger" : res.syncedRemote ? "success" : "info");
+  }): Promise<boolean> => {
+    const mergedSettings =
+      override?.settings ?? (hasDraftSettingsDiff ? draftSettings : undefined);
+    const res = await saveChanges({
+      ...override,
+      ...(mergedSettings ? { settings: mergedSettings } : {}),
+    });
+    if (!res.error) {
+      setDraftSettings(null);
+    }
+    showNotice(
+      res.message,
+      res.error ? "danger" : res.syncedRemote ? "success" : "info"
+    );
+    return !res.error;
+  };
+
+  const handleDiscardAllChanges = () => {
+    discardChanges();
+    setDraftSettings(null);
+    showNotice("Unsaved local changes discarded.", "info");
   };
 
   const handleCopyUid = async (uid: string) => {
@@ -392,8 +489,8 @@ export function AdminDashboard() {
     setRejectReason("");
   };
 
-  // ==================== CATEGORIES MANAGER ====================
-  const handleAddCategory = async (e: React.FormEvent) => {
+  // ==================== CATEGORIES MANAGER (LOCAL STAGING — CLICK SAVE TO PUBLISH) ====================
+  const handleAddCategory = (e: React.FormEvent) => {
     e.preventDefault();
     const label = newCategoryName.trim();
     if (!label) return;
@@ -414,7 +511,7 @@ export function AdminDashboard() {
     setNewCategoryName("");
     setNewCategoryPreset("auto");
     setNewPkgCategory(id);
-    await handleSimpleSave({ categories: next });
+    showNotice(`Added "${label}". Click Save in the top bar to publish.`, "info");
   };
 
   const handleCategoryImageUpload = async (
@@ -430,7 +527,7 @@ export function AdminDashboard() {
         )
       );
       updateCategories(next, true);
-      await handleSimpleSave({ categories: next, forceSync: true });
+      showNotice("Category cover updated locally. Click Save to publish.", "info");
     } catch {
       showNotice("Could not process category cover image.", "danger");
     }
@@ -441,7 +538,7 @@ export function AdminDashboard() {
   const categoryGroup = (cat: ProductCategory) =>
     isOtherGamesCategory(cat) ? 2 : cat.featured ? 0 : 1;
 
-  const handleMoveCategory = async (catId: string, dir: -1 | 1) => {
+  const handleMoveCategory = (catId: string, dir: -1 | 1) => {
     const list = [...orderedAdminCategories];
     const idx = list.findIndex((c) => c.id === catId);
     const target = idx + dir;
@@ -449,10 +546,9 @@ export function AdminDashboard() {
     if (categoryGroup(list[idx]) !== categoryGroup(list[target])) return;
     [list[idx], list[target]] = [list[target], list[idx]];
     updateCategories(list, true);
-    await handleSimpleSave({ categories: list, forceSync: true });
   };
 
-  const handleTogglePinCategory = async (catId: string) => {
+  const handleTogglePinCategory = (catId: string) => {
     const next = sortCategoriesForDisplay(
       orderedAdminCategories.map((c) =>
         c.id === catId && !isOtherGamesCategory(c)
@@ -461,10 +557,9 @@ export function AdminDashboard() {
       )
     );
     updateCategories(next, true);
-    await handleSimpleSave({ categories: next, forceSync: true });
   };
 
-  const handleMoveProduct = async (pkgId: string, dir: -1 | 1) => {
+  const handleMoveProduct = (pkgId: string, dir: -1 | 1) => {
     const idx = packages.findIndex((p) => p.id === pkgId);
     if (idx < 0) return;
     const cat = packages[idx].category;
@@ -480,13 +575,12 @@ export function AdminDashboard() {
     const next = [...packages];
     [next[idx], next[target]] = [next[target], next[idx]];
     updatePackages(next, true);
-    await handleSimpleSave({ packages: next, forceSync: true });
   };
 
-  const handleDeleteCategory = async (catId: string) => {
+  const handleDeleteCategory = (catId: string) => {
     const inUse = packages.some((p) => p.category === catId);
     if (inUse) {
-      showNotice("Move or remove products in this category first.");
+      showNotice("Move or remove products in this category first.", "warning");
       return;
     }
     const next = categories.filter((c) => c.id !== catId);
@@ -494,7 +588,7 @@ export function AdminDashboard() {
     updateCategories(next, true);
     if (productCatFilter === catId) setProductCatFilter("all");
     if (newPkgCategory === catId) setNewPkgCategory(next[0].id);
-    await handleSimpleSave({ categories: next });
+    showNotice("Category removed locally. Click Save to publish.", "info");
   };
 
   // ==================== PRODUCTS CMS (AUTO-WEBP) ====================
@@ -536,7 +630,7 @@ export function AdminDashboard() {
     }
   };
 
-  const handleAddProduct = async (e: React.FormEvent) => {
+  const handleAddProduct = (e: React.FormEvent) => {
     e.preventDefault();
     const npr = Number(newPkgNpr);
     if (!newPkgName.trim() || !Number.isFinite(npr) || npr <= 0) return;
@@ -561,10 +655,10 @@ export function AdminDashboard() {
     setNewPkgDelivery("5–10 mins");
     setNewPkgImage("");
     setNewPkgImageInfo("");
-    await handleSimpleSave({ packages: next });
+    showNotice(`Added "${created.name}" locally. Click Save to publish.`, "info");
   };
 
-  const handleSaveEditProduct = async (e: React.FormEvent) => {
+  const handleSaveEditProduct = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPkg || !editingPkg.name.trim() || editingPkg.priceNpr <= 0) {
       return;
@@ -573,21 +667,20 @@ export function AdminDashboard() {
     updatePackages(next, true);
     setEditingPkg(null);
     setEditImageInfo("");
-    await handleSimpleSave({ packages: next });
+    showNotice("Product updated locally. Click Save to publish.", "info");
   };
 
-  const handleToggleStock = async (pkgId: string) => {
+  const handleToggleStock = (pkgId: string) => {
     const next = packages.map((p) =>
       p.id === pkgId ? { ...p, inStock: !p.inStock } : p
     );
     updatePackages(next, true);
-    await handleSimpleSave({ packages: next });
   };
 
-  const handleDeleteProduct = async (pkgId: string) => {
+  const handleDeleteProduct = (pkgId: string) => {
     const next = packages.filter((p) => p.id !== pkgId);
     updatePackages(next, true);
-    await handleSimpleSave({ packages: next });
+    showNotice("Product removed locally. Click Save to publish.", "info");
   };
 
   // ==================== QR, LOGO, EMAIL & APPEARANCE ====================
@@ -622,25 +715,25 @@ export function AdminDashboard() {
       setDraftSettings(next);
       updateSettings(next, true);
       syncPreviewFrame();
-      await handleSimpleSave({ settings: next, forceSync: true });
+      showNotice("Logo updated locally. Click Save to publish.", "info");
     } catch {
       showNotice("Could not process logo image.", "danger");
     }
   };
 
-  const handleResetLogo = async () => {
+  const handleResetLogo = () => {
     const next = { ...draftSettings, logoUrl: "" };
     setDraftSettings(next);
     updateSettings(next, true);
     syncPreviewFrame();
-    await handleSimpleSave({ settings: next, forceSync: true });
+    showNotice("Logo reset locally. Click Save to publish.", "info");
   };
 
   const handleSaveSettingsForm = async (e: React.FormEvent) => {
     e.preventDefault();
     updateSettings(draftSettings, true);
     syncPreviewFrame();
-    await handleSimpleSave({ settings: draftSettings, forceSync: true });
+    await handleSimpleSave({ settings: draftSettings });
   };
 
   const applySettingsPatch = (patch: Partial<StoreSettings>) => {
@@ -661,18 +754,18 @@ export function AdminDashboard() {
       setDraftSettings(next);
       updateSettings(next, true);
       syncPreviewFrame();
-      await handleSimpleSave({ settings: next, forceSync: true });
+      showNotice("Hero banner updated locally. Click Save to publish.", "info");
     } catch {
       showNotice("Could not process hero image.", "danger");
     }
   };
 
-  const handleResetHeroImage = async () => {
+  const handleResetHeroImage = () => {
     const next = { ...draftSettings, heroImageUrl: "/images/hero-freefire.webp" };
     setDraftSettings(next);
     updateSettings(next, true);
     syncPreviewFrame();
-    await handleSimpleSave({ settings: next, forceSync: true });
+    showNotice("Hero banner reset locally. Click Save to publish.", "info");
   };
 
   const applyThemePatch = (patch: Partial<StoreSettings["theme"]>) => {
@@ -976,7 +1069,11 @@ export function AdminDashboard() {
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[var(--bg-deep)] border-r border-[var(--border-hairline)]">
       <div className="flex h-14 items-center justify-between px-4 border-b border-[var(--border-hairline)]">
-        <Link href="/" className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => requestNavAction({ type: "store" })}
+          className="flex items-center gap-2.5 text-left"
+        >
           <BrandMark
             logoUrl={settings.logoUrl}
             brandName={settings.brandName}
@@ -985,7 +1082,7 @@ export function AdminDashboard() {
           <span className="text-sm font-semibold text-[var(--text-primary)]">
             {settings.brandName}
           </span>
-        </Link>
+        </button>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
@@ -1092,16 +1189,17 @@ export function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          <Link
-            href="/"
+          <button
+            type="button"
+            onClick={() => requestNavAction({ type: "store" })}
             className="inline-flex h-8 items-center justify-center gap-1.5 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeftIcon size={13} />
             Store
-          </Link>
+          </button>
           <button
             type="button"
-            onClick={() => void logoutAdmin()}
+            onClick={() => requestNavAction({ type: "logout" })}
             className="inline-flex h-8 items-center justify-center gap-1.5 theme-control border border-[var(--border-hairline)] bg-[var(--bg-card)] text-xs text-[#e5484d] hover:border-[#e5484d]/40"
           >
             <SignOutIcon size={13} />
@@ -1150,26 +1248,48 @@ export function AdminDashboard() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
-              {syncingNow
-                ? "Syncing..."
-                : hasPendingSync
-                  ? "Pending sync · click Save"
-                  : "Up to date"}
-            </span>
+          <div className="flex items-center gap-2.5">
+            {syncingNow ? (
+              <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
+                Saving...
+              </span>
+            ) : hasUnsavedChanges ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5a93c]/40 bg-[#e5a93c]/12 px-2.5 py-1 text-[11px] font-medium text-[#e5a93c]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e5a93c]" />
+                <span className="hidden sm:inline">
+                  Unsaved{dirtySummaryLabel ? `: ${dirtySummaryLabel}` : " changes"}
+                </span>
+                <span className="sm:hidden">Unsaved</span>
+              </span>
+            ) : (
+              <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
+                Up to date
+              </span>
+            )}
+
+            {hasUnsavedChanges && !syncingNow && (
+              <button
+                type="button"
+                onClick={handleDiscardAllChanges}
+                className="inline-flex h-8 items-center theme-control border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              >
+                Discard
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() =>
                 void handleSimpleSave({
-                  ...(activeSection === "qr" || activeSection === "appearance"
-                    ? { settings: draftSettings }
-                    : {}),
-                  forceSync: true,
+                  ...(hasDraftSettingsDiff ? { settings: draftSettings } : {}),
                 })
               }
-              disabled={syncingNow}
-              className="inline-flex h-8 items-center gap-1.5 theme-control bg-[var(--accent)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              disabled={syncingNow || !hasUnsavedChanges}
+              className={`inline-flex h-8 items-center gap-1.5 theme-control px-3.5 text-xs font-semibold transition-all ${
+                hasUnsavedChanges
+                  ? "bg-[var(--accent)] text-[#070a12] hover:opacity-90 shadow-sm"
+                  : "border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] cursor-default"
+              } disabled:opacity-60`}
             >
               {syncingNow ? (
                 <SpinnerGapIcon size={13} className="animate-spin" />
@@ -1767,7 +1887,7 @@ export function AdminDashboard() {
                         className="inline-flex h-10 items-center gap-1.5 theme-control bg-[var(--btn-primary-bg)] px-5 text-sm font-medium text-[var(--btn-primary-text)] hover:opacity-90"
                       >
                         <PlusIcon size={15} />
-                        Add &amp; Save
+                        Add product
                       </button>
                     </div>
                   </div>
@@ -1897,9 +2017,8 @@ export function AdminDashboard() {
             <AdminPromotionsSection
               promotions={promotions}
               nowMs={nowMs}
-              onUpdatePromotions={async (next, forceSync) => {
+              onUpdatePromotions={async (next) => {
                 updatePromotions(next, true);
-                await saveChanges({ promotions: next, forceSync });
               }}
             />
           )}
@@ -3128,9 +3247,9 @@ export function AdminDashboard() {
               </button>
               <button
                 type="submit"
-                className="h-9 theme-control bg-[var(--accent)] px-4 text-xs font-medium text-white hover:opacity-90"
+                className="h-9 theme-control bg-[var(--accent)] px-4 text-xs font-semibold text-[#070a12] hover:opacity-90"
               >
-                Save
+                Apply changes
               </button>
             </div>
           </form>
@@ -3180,6 +3299,89 @@ export function AdminDashboard() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* ==================== UNSAVED CHANGES ALERT MODAL ==================== */}
+      {pendingNav && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-nav-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !syncingNow) {
+              setPendingNav(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-md theme-card border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e5a93c]/15 text-[#e5a93c]">
+                <CircleExclamationFill className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  id="unsaved-nav-title"
+                  className="text-base font-medium text-[var(--text-primary)]"
+                >
+                  Unsaved changes
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  You have unsaved local changes
+                  {dirtySummaryLabel ? ` in ${dirtySummaryLabel}` : ""}. Save
+                  before leaving so your updates are published to the live
+                  store.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button
+                type="button"
+                disabled={syncingNow}
+                onClick={() => setPendingNav(null)}
+                className="h-9 theme-control border border-[var(--border-hairline)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
+              >
+                Stay here
+              </button>
+              <button
+                type="button"
+                disabled={syncingNow}
+                onClick={() => {
+                  const target = pendingNav;
+                  discardChanges();
+                  setDraftSettings(null);
+                  setPendingNav(null);
+                  executeNavAction(target);
+                }}
+                className="h-9 theme-control border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 text-xs font-medium text-[#e5484d] hover:bg-[#e5484d]/15 disabled:opacity-50"
+              >
+                Discard &amp; leave
+              </button>
+              <button
+                type="button"
+                disabled={syncingNow}
+                onClick={async () => {
+                  const target = pendingNav;
+                  const ok = await handleSimpleSave({
+                    ...(hasDraftSettingsDiff ? { settings: draftSettings } : {}),
+                  });
+                  if (ok) {
+                    setPendingNav(null);
+                    executeNavAction(target);
+                  }
+                }}
+                className="inline-flex h-9 items-center justify-center gap-1.5 theme-control bg-[var(--accent)] px-4 text-xs font-semibold text-[#070a12] hover:opacity-90 disabled:opacity-60"
+              >
+                {syncingNow ? (
+                  <SpinnerGapIcon size={13} className="animate-spin" />
+                ) : (
+                  <FloppyDiskIcon size={14} />
+                )}
+                Save &amp; continue
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

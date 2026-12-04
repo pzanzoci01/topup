@@ -272,10 +272,12 @@ export function AdminPromotionsSection({
     setIsCreatingNew(false);
     await onUpdatePromotions(next, true);
 
-    toast.success(
-      mode === "draft" ? "Saved as draft" : "Promotion published",
+    toast.info(
+      mode === "draft"
+        ? "Promotion saved as local draft"
+        : "Promotion staged locally",
       {
-        description: cleaned.title,
+        description: `${cleaned.title} — click Save in the top bar to publish.`,
         indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
       }
     );
@@ -294,7 +296,9 @@ export function AdminPromotionsSection({
     };
     const next = [copy, ...promotions];
     await onUpdatePromotions(next, false);
-    toast.info("Promotion duplicated as draft", { description: copy.title });
+    toast.info("Promotion duplicated locally", {
+      description: `${copy.title} — click Save in the top bar to publish.`,
+    });
   };
 
   const handleTogglePublish = async (promo: Promotion) => {
@@ -313,16 +317,18 @@ export function AdminPromotionsSection({
         : p
     );
     await onUpdatePromotions(next, true);
-    toast.success(
-      shouldEnable ? "Promotion enabled" : "Promotion disabled",
-      { description: promo.title }
+    toast.info(
+      shouldEnable ? "Promotion enabled locally" : "Promotion disabled locally",
+      { description: `${promo.title} — click Save in the top bar to publish.` }
     );
   };
 
   const handleDelete = async (promo: Promotion) => {
     const next = promotions.filter((p) => p.id !== promo.id);
     await onUpdatePromotions(next, true);
-    toast.info("Promotion deleted", { description: promo.title });
+    toast.info("Promotion removed locally", {
+      description: `${promo.title} — click Save in the top bar to publish.`,
+    });
   };
 
   return (
