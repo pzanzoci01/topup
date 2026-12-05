@@ -57,8 +57,19 @@ export function AdminTeamSection({
   const [teamName, setTeamName] = useState("");
   const [teamEmail, setTeamEmail] = useState("");
   const [teamPassword, setTeamPassword] = useState("");
-  const [teamRole, setTeamRole] = useState<"admin" | "staff">("admin");
+  const [teamRole, setTeamRole] = useState<TeamRole | "auto">("auto");
   const [submittingTeam, setSubmittingTeam] = useState(false);
+
+  const hasMainAdmin = members.some((m) => m.role === "owner");
+  const canCreateMainAdmin = !loading && !hasMainAdmin;
+  const effectiveTeamRole: TeamRole =
+    teamRole === "auto"
+      ? canCreateMainAdmin
+        ? "owner"
+        : "admin"
+      : !canCreateMainAdmin && teamRole === "owner"
+        ? "admin"
+        : teamRole;
   const [teamFeedback, setTeamFeedback] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -145,7 +156,7 @@ export function AdminTeamSection({
           name: teamName,
           email: teamEmail,
           password: teamPassword,
-          role: teamRole,
+          role: effectiveTeamRole,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -166,6 +177,9 @@ export function AdminTeamSection({
       setTeamName("");
       setTeamEmail("");
       setTeamPassword("");
+      if (effectiveTeamRole === "owner") {
+        setTeamRole("admin");
+      }
       const msg = data?.message || "Account added.";
       setTeamFeedback({ tone: "ok", text: msg });
       toast.success("Account added", { description: msg });
@@ -434,12 +448,15 @@ export function AdminTeamSection({
                     Role
                   </label>
                   <select
-                    value={teamRole}
-                    onChange={(e) =>
-                      setTeamRole(e.target.value as "admin" | "staff")
-                    }
+                    value={effectiveTeamRole}
+                    onChange={(e) => setTeamRole(e.target.value as TeamRole)}
                     className="h-9 theme-control border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                   >
+                    {canCreateMainAdmin && (
+                      <option value="owner">
+                        Main Admin — Master account (can reset forgotten passwords)
+                      </option>
+                    )}
                     <option value="admin">
                       Admin — Full store access (recoverable by Main Admin)
                     </option>
@@ -492,11 +509,19 @@ export function AdminTeamSection({
             </span>
           </div>
 
-          {members.some((m) => m.id === "default-admin") && (
+          {!loading && !hasMainAdmin ? (
             <div className="mt-4 theme-control border border-[#e5a93c]/30 bg-[#e5a93c]/10 px-3.5 py-2.5 text-xs text-[#e5a93c]">
-              Default Admin is active. Add your own Admin account, sign in with
-              it, then remove Default Admin.
+              {members.some((m) => m.id === "default-admin")
+                ? "No Main Admin set yet. Add a Main Admin account, sign in with it, then remove Default Admin."
+                : "No Main Admin set yet. Add a Main Admin account so forgotten Admin passwords can be reset."}
             </div>
+          ) : (
+            members.some((m) => m.id === "default-admin") && (
+              <div className="mt-4 theme-control border border-[#e5a93c]/30 bg-[#e5a93c]/10 px-3.5 py-2.5 text-xs text-[#e5a93c]">
+                Default Admin is active. Sign in with your Main Admin account,
+                then remove Default Admin.
+              </div>
+            )
           )}
 
           {loading ? (

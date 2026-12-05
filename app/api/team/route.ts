@@ -79,13 +79,12 @@ export async function POST(request: Request) {
       name?: string;
       email?: string;
       password?: string;
-      role?: "admin" | "staff";
+      role?: "owner" | "admin" | "staff";
     };
 
     const name = body.name?.trim() || "";
     const email = body.email?.trim().toLowerCase() || "";
     const password = body.password || "";
-    const role = body.role === "admin" ? "admin" : "staff";
 
     if (name.length < 2) {
       return NextResponse.json(
@@ -109,9 +108,23 @@ export async function POST(request: Request) {
     const existing = await readTeamMembers();
     const storedOwner = existing.find((m) => m.role === "owner");
     const envOwner = getOwnerCredentials();
+    const hasMainAdmin = Boolean(storedOwner || envOwner);
     const activeOwnerEmail = storedOwner
       ? storedOwner.email.toLowerCase()
       : envOwner?.email.toLowerCase() || null;
+
+    if (body.role === "owner" && hasMainAdmin) {
+      return NextResponse.json(
+        { error: "A Main Admin account already exists." },
+        { status: 409 }
+      );
+    }
+    const role: StoredTeamMember["role"] =
+      body.role === "owner"
+        ? "owner"
+        : body.role === "admin"
+          ? "admin"
+          : "staff";
 
     if (activeOwnerEmail && activeOwnerEmail === email) {
       return NextResponse.json(
@@ -147,12 +160,15 @@ export async function POST(request: Request) {
     }
 
     const members = await listSafeTeamMembers();
+    const roleDisplay =
+      role === "owner" ? "Main Admin" : role === "admin" ? "Admin" : "Staff";
     return NextResponse.json({
       members,
       syncedToGitHub: saved.syncedToGitHub,
-      message: saved.syncedToGitHub
-        ? `Added ${name} (${role}) and synced to live storage.`
-        : `Added ${name} (${role}) locally.`,
+      message:
+        role === "owner"
+          ? `Added ${name} (Main Admin). Sign in with it to manage Admins and remove Default Admin.`
+          : `Added ${name} (${roleDisplay}).`,
     });
   } catch (err) {
     return NextResponse.json(
