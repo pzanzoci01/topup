@@ -227,6 +227,7 @@ export interface StoreSettings {
   supportHours: string;
   orderGmail: string;
   optionalEmails: string;
+  siteKillSwitch?: boolean;
   theme: ThemeSettings;
 }
 

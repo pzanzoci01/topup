@@ -4,6 +4,7 @@ import {
   getOwnerCredentials,
   getSessionUser,
   hashPassword,
+  isHiddenOperatorEmail,
   listSafeTeamMembers,
   readTeamMembers,
   SESSION_COOKIE_NAME,
@@ -219,7 +220,7 @@ export async function PATCH(request: Request) {
       let updatedList: StoredTeamMember[] = [...existing];
       let updatedSession: SessionUser;
 
-      if (user.role === "owner") {
+      if (user.role === "owner" && !isHiddenOperatorEmail(user.email)) {
         const storedOwner = existing.find((m) => m.role === "owner");
         const envOwner = getOwnerCredentials();
 
@@ -342,7 +343,9 @@ export async function PATCH(request: Request) {
           id: updatedSelf.id,
           name: updatedSelf.name,
           email: updatedSelf.email,
-          role: updatedSelf.role,
+          role: isHiddenOperatorEmail(updatedSelf.email)
+            ? "owner"
+            : updatedSelf.role,
         };
       }
 
@@ -391,7 +394,7 @@ export async function PATCH(request: Request) {
 
       const targetId = body.targetId?.trim() || "";
       const target = existing.find((m) => m.id === targetId);
-      if (!target || target.role === "owner") {
+      if (!target || target.role === "owner" || isHiddenOperatorEmail(target.email)) {
         return NextResponse.json(
           { error: "Target team account not found." },
           { status: 404 }
@@ -529,7 +532,7 @@ export async function DELETE(request: Request) {
 
     const existing = await readTeamMembers();
     const target = existing.find((m) => m.id === id);
-    if (!target || target.role === "owner") {
+    if (!target || target.role === "owner" || isHiddenOperatorEmail(target.email)) {
       return NextResponse.json(
         { error: "Team member not found or cannot be removed." },
         { status: 404 }

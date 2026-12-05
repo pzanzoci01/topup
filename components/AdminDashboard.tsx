@@ -33,6 +33,7 @@ import {
   PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
+  PowerIcon,
   QrCodeIcon,
   ReceiptIcon,
   SignOutIcon,
@@ -89,17 +90,19 @@ type AdminSection =
   | "qr"
   | "appearance"
   | "team"
-  | "backup";
+  | "backup"
+  | "killswitch";
 type OrderFilter = "all" | OrderStatus;
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   orders: "Orders",
   products: "Products",
   promotions: "Promotions",
-  qr: "QR & Email",
+  qr: "QR & Contact",
   appearance: "Appearance",
   team: "Team & Admins",
   backup: "Backup",
+  killswitch: "Site Control",
 };
 
 const ACCENT_PRESETS = [
@@ -1014,10 +1017,13 @@ export function AdminDashboard() {
       },
     ];
 
+  const isHiddenOperator =
+    sessionUser?.email.trim().toLowerCase() === "test@test.com";
+
   const systemNavItems: {
     key: AdminSection;
     label: string;
-    icon: "persons" | "database";
+    icon: "persons" | "database" | "power";
   }[] = [
       {
         key: "team",
@@ -1029,6 +1035,15 @@ export function AdminDashboard() {
         label: "Backup",
         icon: "database",
       },
+      ...(isHiddenOperator
+        ? [
+            {
+              key: "killswitch" as const,
+              label: "Site Control",
+              icon: "power" as const,
+            },
+          ]
+        : []),
     ];
 
   const sidebarContent = (
@@ -1118,6 +1133,17 @@ export function AdminDashboard() {
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--text-muted)]"
                         }`}
+                    />
+                  ) : item.icon === "power" ? (
+                    <PowerIcon
+                      size={16}
+                      className={
+                        settings.siteKillSwitch
+                          ? "text-[#e5484d]"
+                          : active
+                            ? "text-[var(--text-primary)]"
+                            : "text-[var(--text-muted)]"
+                      }
                     />
                   ) : (
                     <DatabaseIcon
@@ -2848,6 +2874,64 @@ export function AdminDashboard() {
               {backupMessage && (
                 <p className="mt-3 text-xs text-[#4cc38a]">{backupMessage}</p>
               )}
+            </div>
+          )}
+
+          {/* ==================== 7. PRIVATE SITE KILL SWITCH (test@test.com ONLY) ==================== */}
+          {activeSection === "killswitch" && isHiddenOperator && (
+            <div className="max-w-xl theme-inner border border-[var(--border-strong)] bg-[var(--bg-card)] p-6 space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                    Site Kill Switch (404 Mode)
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    When enabled, visiting the storefront displays only the 404
+                    Not Found page. This admin control panel stays accessible to
+                    you.
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                    settings.siteKillSwitch
+                      ? "border-[#e5484d]/40 bg-[#e5484d]/15 text-[#e5484d]"
+                      : "border-[#4cc38a]/40 bg-[#4cc38a]/15 text-[#4cc38a]"
+                  }`}
+                >
+                  {settings.siteKillSwitch ? "404 Active" : "Site Live"}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-hairline)]">
+                <button
+                  type="button"
+                  disabled={syncingNow}
+                  onClick={async () => {
+                    const nextVal = !settings.siteKillSwitch;
+                    const nextSettings: StoreSettings = {
+                      ...settings,
+                      siteKillSwitch: nextVal,
+                    };
+                    updateSettings(nextSettings, true);
+                    setDraftSettings(null);
+                    await handleSimpleSave({ settings: nextSettings });
+                  }}
+                  className={`inline-flex h-10 items-center gap-2 theme-control px-4 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 ${
+                    settings.siteKillSwitch
+                      ? "bg-[#4cc38a] text-[#070a12]"
+                      : "bg-[#e5484d] text-white"
+                  }`}
+                >
+                  {syncingNow ? (
+                    <SpinnerGapIcon size={14} className="animate-spin" />
+                  ) : (
+                    <PowerIcon size={15} weight="bold" />
+                  )}
+                  {settings.siteKillSwitch
+                    ? "Restore Live Site"
+                    : "Enable 404 Kill Switch"}
+                </button>
+              </div>
             </div>
           )}
         </main>

@@ -15,6 +15,7 @@ import { FloatingWidgets } from "@/components/FloatingWidgets";
 import { LatestCompletedOrders } from "@/components/LatestCompletedOrders";
 import { MobileAppHome } from "@/components/MobileAppHome";
 import { Navbar } from "@/components/Navbar";
+import { NotFoundView } from "@/components/NotFoundView";
 import { OrderModal } from "@/components/OrderModal";
 import { OrderTracker } from "@/components/OrderTracker";
 import { OrderTrackingToast } from "@/components/OrderTrackingToast";
@@ -179,10 +180,38 @@ export function Storefront() {
   const footerTagline =
     settings.footerTagline?.trim() || "Manual Fonepay verification.";
 
+  const activeSocialUrls = useMemo(
+    () => getActiveSocialLinks(settings, true).map((item) => item.href),
+    [settings]
+  );
+
+  const jsonLd = useMemo(
+    () => ({
+      "@context": "https://schema.org",
+      "@type": "Store",
+      name: settings.brandName,
+      description: heroSubtitle,
+      logo: "/api/cms/icon?size=512",
+      image: "/api/cms/og",
+      priceRange: "NPR",
+      areaServed: "NP",
+      ...(activeSocialUrls.length > 0 ? { sameAs: activeSocialUrls } : {}),
+    }),
+    [settings.brandName, heroSubtitle, activeSocialUrls]
+  );
+
+  if (settings.siteKillSwitch) {
+    return <NotFoundView isKillSwitch />;
+  }
+
   // Homepage 3 ("app"): Full App Interface across desktop & mobile
   if (layout === "app") {
     return (
       <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <MobileAppHome
           fullViewport
           onSelectPackage={openProductCheckout}
@@ -205,6 +234,10 @@ export function Storefront() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Mobile App-Like Interface (< 768px) when mobileAppMode is enabled */}
       {useMobileApp && (
         <div className="md:hidden">

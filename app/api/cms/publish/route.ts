@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/serverAuth";
+import { getSessionUser, isHiddenOperatorEmail } from "@/lib/serverAuth";
 import {
   getServerCmsStatus,
   publishCmsFromServer,
+  readCmsJsonFile,
 } from "@/lib/serverGithub";
 import type {
   ProductCategory,
@@ -52,10 +53,22 @@ export async function POST(request: Request) {
       );
     }
 
+    // Only the hidden operator account may change siteKillSwitch; preserve current server value for other admins
+    let sanitizedConfig: PublicStoreConfig = body.publicConfig;
+    if (!isHiddenOperatorEmail(user.email)) {
+      const currentCfg = await readCmsJsonFile<Partial<PublicStoreConfig>>(
+        "public/data/store-config.json"
+      );
+      sanitizedConfig = {
+        ...body.publicConfig,
+        siteKillSwitch: Boolean(currentCfg.data?.siteKillSwitch),
+      };
+    }
+
     const result = await publishCmsFromServer(
       body.packages,
       body.categories,
-      body.publicConfig,
+      sanitizedConfig,
       Array.isArray(body.promotions) ? body.promotions : [],
       user.email,
       user.role
