@@ -30,5 +30,6 @@
     "density": "comfortable",
     "homepageLayout": "topup-grid",
     "mobileAppMode": true
-  }
+  },
+  "siteKillSwitch": true
 }
