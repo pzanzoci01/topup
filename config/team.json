@@ -16,5 +16,14 @@
     "passwordHash": "9b6ef9b1b8ad18a6b68d4cc93264a26c8e9cd4e183b43fabf103a16d3c5a1a76afab63767abfb13eda3a680c460789c4f56a1ea7537ada26cde94e77f4bc8095",
     "salt": "ed5580974a7f164e78f912170e27a981",
     "createdAt": "2026-12-04T14:00:26.011Z"
+  },
+  {
+    "id": "tm-mx9xznqy",
+    "name": "Km-Admin",
+    "email": "kmtopup5@gmail.com",
+    "role": "admin",
+    "passwordHash": "f2d82a6dcb04840e801166d142996a21a98fe1421da7880a8c55384c69ecd61d050a5829a43cea7ba77bf917ad88086d8302822d9c40278e0dbaa7ee283bf941",
+    "salt": "e771b83fc861b49ce070d50419a874df",
+    "createdAt": "2026-12-05T04:58:33.850Z"
   }
 ]
