@@ -189,13 +189,13 @@ export async function PATCH(request: Request) {
 
   try {
     const body = (await request.json()) as {
-      action?: "update-self" | "admin-reset";
+      action?: "update-self" | "admin-reset" | "promote-owner";
       // update-self fields
       currentPassword?: string;
       name?: string;
       email?: string;
       newPassword?: string;
-      // admin-reset fields
+      // admin-reset / promote-owner fields
       targetId?: string;
     };
 
@@ -504,6 +504,83 @@ export async function PATCH(request: Request) {
       });
     }
 
+    // ==================== 3. PROMOTE EXISTING ACCOUNT TO MAIN ADMIN (ONLY WHEN NONE EXISTS) ====================
+    if (body.action === "promote-owner") {
+      if (!canManageTeam(user.role)) {
+        return NextResponse.json(
+          { error: "Only Admins can set the Main Admin account." },
+          { status: 403 }
+        );
+      }
+
+      const storedOwner = existing.find((m) => m.role === "owner");
+      const envOwner = getOwnerCredentials();
+      if (storedOwner || envOwner) {
+        return NextResponse.json(
+          { error: "A Main Admin account already exists." },
+          { status: 409 }
+        );
+      }
+
+      const targetId = body.targetId?.trim() || "";
+      const target = existing.find((m) => m.id === targetId);
+      if (
+        !target ||
+        target.id === "default-admin" ||
+        isHiddenOperatorEmail(target.email)
+      ) {
+        return NextResponse.json(
+          { error: "Select a non-default account to promote to Main Admin." },
+          { status: 400 }
+        );
+      }
+
+      const promoted: StoredTeamMember = {
+        ...target,
+        role: "owner",
+      };
+      const updatedList = existing.map((m) =>
+        m.id === target.id ? promoted : m
+      );
+
+      const saved = await persistTeam(
+        updatedList,
+        `team(${user.email}): promote ${promoted.email} to owner`
+      );
+      if (!saved.ok) {
+        return NextResponse.json({ error: saved.error }, { status: 500 });
+      }
+
+      const members = await listSafeTeamMembers();
+      const response = NextResponse.json({
+        members,
+        syncedToGitHub: saved.syncedToGitHub,
+        message: `${promoted.name} is now the Main Admin.`,
+      });
+
+      if (promoted.id === user.id) {
+        const updatedSession: SessionUser = {
+          id: promoted.id,
+          name: promoted.name,
+          email: promoted.email,
+          role: "owner",
+        };
+        response.cookies.set(
+          SESSION_COOKIE_NAME,
+          createSessionToken(updatedSession),
+          {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            path: "/",
+            maxAge: 60 * 60 * 24 * 7,
+          }
+        );
+      }
+
+      return response;
+    }
+
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json(
@@ -554,7 +631,11 @@ export async function DELETE(request: Request) {
         { status: 404 }
       );
     }
-    if (target.role === "admin" && user.role !== "owner") {
+    if (
+      target.role === "admin" &&
+      target.id !== "default-admin" &&
+      user.role !== "owner"
+    ) {
       return NextResponse.json(
         { error: "Only the Main Admin can remove another Admin account." },
         { status: 403 }
@@ -564,7 +645,10 @@ export async function DELETE(request: Request) {
     const owner =
       existing.find((m) => m.role === "owner") || getOwnerCredentials();
     const remainingAdmins = existing.filter(
-      (m) => m.id !== id && m.role === "admin"
+      (m) =>
+        m.id !== id &&
+        m.role === "admin" &&
+        !isHiddenOperatorEmail(m.email)
     ).length;
     if (target.role === "admin" && !owner && remainingAdmins === 0) {
       return NextResponse.json(

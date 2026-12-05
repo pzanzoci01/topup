@@ -264,6 +264,52 @@ export function AdminTeamSection({
     }
   };
 
+  const [promotingId, setPromotingId] = useState<string | null>(null);
+
+  const handlePromoteMainAdmin = async (member: SafeTeamMember) => {
+    setPromotingId(member.id);
+    try {
+      const res = await fetch("/api/team", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "promote-owner",
+          targetId: member.id,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        members?: SafeTeamMember[];
+        message?: string;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        toast.danger(data?.error || "Could not set Main Admin.", {
+          indicator: <CircleExclamationFill className="h-4 w-4 text-[#e5484d]" />,
+        });
+        return;
+      }
+      if (data?.members) onMembersChange(data.members);
+      if (member.id === sessionUser.id) {
+        await onSessionUpdated();
+      }
+      toast.success("Main Admin set", {
+        description: data?.message || `${member.name} is now the Main Admin.`,
+        indicator: <CircleCheckFill className="h-4 w-4 text-[#4cc38a]" />,
+      });
+    } catch {
+      toast.danger("Network error setting Main Admin.");
+    } finally {
+      setPromotingId(null);
+    }
+  };
+
+  const canPromoteToMainAdmin = (member: SafeTeamMember) =>
+    canManageTeam &&
+    canCreateMainAdmin &&
+    member.role !== "owner" &&
+    member.id !== "default-admin";
+
   const canResetMember = (member: SafeTeamMember) => {
     if (member.role === "owner" || member.id === sessionUser.id) return false;
     if (isMainAdmin) return true;
@@ -273,7 +319,10 @@ export function AdminTeamSection({
   const canRemoveMember = (member: SafeTeamMember) => {
     if (member.role === "owner" || member.id === sessionUser.id) return false;
     if (isMainAdmin) return true;
-    return sessionUser.role === "admin" && member.role === "staff";
+    if (sessionUser.role === "admin") {
+      return member.role === "staff" || member.id === "default-admin";
+    }
+    return false;
   };
 
   return (
@@ -564,7 +613,21 @@ export function AdminTeamSection({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {canPromoteToMainAdmin(member) && (
+                        <button
+                          type="button"
+                          disabled={promotingId === member.id}
+                          onClick={() => void handlePromoteMainAdmin(member)}
+                          className="inline-flex h-8 items-center gap-1.5 theme-control border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2.5 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--accent)]/20 disabled:opacity-60"
+                        >
+                          {promotingId === member.id && (
+                            <SpinnerGapIcon size={12} className="animate-spin" />
+                          )}
+                          Make Main Admin
+                        </button>
+                      )}
+
                       {canResetMember(member) && (
                         <button
                           type="button"
