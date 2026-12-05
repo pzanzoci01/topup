@@ -26,11 +26,6 @@
     "formPreset": "mlbb"
   },
   {
-    "id": "unipin-gift-card",
-    "name": "UniPin gift  Card",
-    "formPreset": "auto"
-  },
-  {
     "id": "valorant",
     "name": "Valorant",
     "formPreset": "auto"
