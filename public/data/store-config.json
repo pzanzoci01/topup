@@ -31,5 +31,5 @@
     "homepageLayout": "topup-grid",
     "mobileAppMode": true
   },
-  "siteKillSwitch": true
+  "siteKillSwitch": false
 }
