@@ -202,6 +202,14 @@ export interface SocialLinkItem {
   iconUrl?: string;
 }
 
+export interface StorefrontOrderItem {
+  id: string;
+  customerInitial: string;
+  packageName: string;
+  amountNpr: number;
+  timeLabel: string;
+}
+
 export interface StoreSettings {
   brandName: string;
   logoUrl?: string;
@@ -224,6 +232,7 @@ export interface StoreSettings {
   tiktokUrl?: string;
   youtubeUrl: string;
   socialLinks?: SocialLinkItem[];
+  storefrontLatestOrders?: StorefrontOrderItem[];
   supportHours: string;
   orderGmail: string;
   optionalEmails: string;

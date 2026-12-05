@@ -45,6 +45,7 @@ import {
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { AdminLatestOrdersManager } from "@/components/AdminLatestOrdersManager";
 import { AdminPromotionsSection } from "@/components/AdminPromotionsSection";
 import { AdminSocialLinksManager } from "@/components/AdminSocialLinksManager";
 import { AdminTeamSection } from "@/components/AdminTeamSection";
@@ -1588,6 +1589,16 @@ export function AdminDashboard() {
                   })}
                 </div>
               )}
+
+              {/* Rearrangeable Storefront Latest Orders */}
+              <AdminLatestOrdersManager
+                settings={draftSettings}
+                completedOrders={orders.filter((o) => o.status === "completed")}
+                onChange={(next) => {
+                  setDraftSettings(next);
+                  updateSettings(next, true);
+                }}
+              />
             </div>
           )}
 

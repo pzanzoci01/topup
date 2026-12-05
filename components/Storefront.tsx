@@ -1286,8 +1286,12 @@ export function Storefront() {
             </div>
           )}
 
-          {/* LATEST COMPLETED ORDERS (Privacy-masked names from real completed orders) */}
-          <LatestCompletedOrders orders={orders} nowMs={nowMs} />
+          {/* LATEST COMPLETED ORDERS (Privacy-masked, admin-rearrangeable) */}
+          <LatestCompletedOrders
+            orders={orders}
+            storefrontOrders={settings.storefrontLatestOrders}
+            nowMs={nowMs}
+          />
 
           {/* CUSTOMER GUIDE & STORE DESCRIPTION */}
           <CustomerGuideSection

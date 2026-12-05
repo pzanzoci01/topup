@@ -3,7 +3,7 @@ import {
   DEFAULT_PACKAGES,
   DEFAULT_SETTINGS,
   DEFAULT_THEME,
-  SEED_ORDERS,
+  LEGACY_DUMMY_ORDER_IDS,
 } from "./catalog";
 import type {
   CustomerNotification,
@@ -262,12 +262,17 @@ export function markRemoteSyncedNow(snapshot?: CmsSnapshot): void {
 export function getOrders(): Order[] {
   const stored = readLocalJson<Order[] | null>(KEYS.orders, null);
   if (!stored) {
-    if (isBrowser()) {
-      window.localStorage.setItem(KEYS.orders, JSON.stringify(SEED_ORDERS));
-    }
-    return SEED_ORDERS;
+    return [];
   }
-  return stored;
+  const cleaned = stored.filter((o) => !LEGACY_DUMMY_ORDER_IDS.has(o.id));
+  if (cleaned.length !== stored.length && isBrowser()) {
+    try {
+      window.localStorage.setItem(KEYS.orders, JSON.stringify(cleaned));
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return cleaned;
 }
 
 export function saveOrders(orders: Order[]): boolean {

@@ -2,21 +2,19 @@
 
 import { useMemo } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
+import { DEFAULT_STOREFRONT_ORDERS } from "@/lib/catalog";
 import { formatNpr, formatRelativeTime } from "@/lib/storage";
-import type { Order } from "@/lib/types";
+import type { Order, StorefrontOrderItem } from "@/lib/types";
 
 interface LatestCompletedOrdersProps {
   orders: Order[];
+  storefrontOrders?: StorefrontOrderItem[];
   nowMs: number | null;
   limit?: number;
   compact?: boolean;
 }
 
-/**
- * Strictly masks a customer name so other visitors never see real names:
- * e.g. "Sujan Lama" -> "S***", "Kailash Chand" -> "K***".
- */
-function maskCustomerName(rawName: string): { initial: string; masked: string } {
+function maskInitial(rawName: string): { initial: string; masked: string } {
   const cleaned = rawName.trim();
   const initial = cleaned ? cleaned[0].toUpperCase() : "C";
   return {
@@ -34,27 +32,45 @@ const AVATAR_TONES = [
 
 export function LatestCompletedOrders({
   orders,
+  storefrontOrders,
   nowMs,
   limit = 8,
   compact = false,
 }: LatestCompletedOrdersProps) {
-  const completedOrders = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status === "completed")
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, limit),
-    [orders, limit]
-  );
+  const displayItems = useMemo(() => {
+    const curated = Array.isArray(storefrontOrders)
+      ? storefrontOrders
+      : DEFAULT_STOREFRONT_ORDERS;
 
-  if (completedOrders.length === 0) return null;
+    const existingIds = new Set(curated.map((item) => item.id));
+    const realCompleted: StorefrontOrderItem[] = orders
+      .filter((o) => o.status === "completed" && !existingIds.has(o.id))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((o) => ({
+        id: o.id,
+        customerInitial: maskInitial(o.customerName).initial,
+        packageName: o.packageName,
+        amountNpr: o.amountNpr,
+        timeLabel: formatRelativeTime(o.updatedAt, nowMs),
+      }));
+
+    return [...curated, ...realCompleted].slice(0, limit);
+  }, [orders, storefrontOrders, nowMs, limit]);
+
+  if (displayItems.length === 0) return null;
 
   return (
     <section
       aria-label="Latest completed orders"
       className={compact ? "" : "scroll-mt-20 py-6"}
     >
-      <div className={compact ? "space-y-3" : "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-3.5"}>
+      <div
+        className={
+          compact
+            ? "space-y-3"
+            : "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-3.5"
+        }
+      >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-4 w-1 shrink-0 rounded-full bg-[#4cc38a]" />
@@ -67,13 +83,17 @@ export function LatestCompletedOrders({
           </span>
         </div>
 
-        <div className={compact ? "space-y-2" : "grid grid-cols-1 md:grid-cols-2 gap-2.5"}>
-          {completedOrders.map((order, idx) => {
-            const { initial, masked } = maskCustomerName(order.customerName);
+        <div
+          className={
+            compact ? "space-y-2" : "grid grid-cols-1 md:grid-cols-2 gap-2.5"
+          }
+        >
+          {displayItems.map((item, idx) => {
+            const { initial, masked } = maskInitial(item.customerInitial);
             const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
             return (
               <div
-                key={order.id}
+                key={item.id}
                 className="flex items-center justify-between gap-3 theme-inner border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3.5 py-2.5"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -88,14 +108,16 @@ export function LatestCompletedOrders({
                       <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                         {masked}
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)]">
-                        {formatRelativeTime(order.updatedAt, nowMs)}
-                      </span>
+                      {item.timeLabel && (
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {item.timeLabel}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--text-secondary)] truncate">
-                      {order.packageName} —{" "}
+                      {item.packageName} —{" "}
                       <span className="font-mono font-semibold text-[var(--price-accent)] tabular-nums">
-                        {formatNpr(order.amountNpr)}
+                        {formatNpr(item.amountNpr)}
                       </span>
                     </p>
                   </div>

@@ -462,6 +462,7 @@ export function MobileAppHome({
             {/* Privacy-Masked Latest Completed Orders */}
             <LatestCompletedOrders
               orders={orders}
+              storefrontOrders={settings.storefrontLatestOrders}
               nowMs={nowMs}
               limit={6}
               compact
